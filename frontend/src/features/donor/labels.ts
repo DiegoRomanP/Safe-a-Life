@@ -15,6 +15,12 @@ export const responseLabel: Record<InvitationResponse, { label: string; tone: To
   rechazada: { label: 'No asistiré', tone: 'info' },
 };
 
+// Solo se muestra cuando la invitación ya no está vigente; «activa» no lleva insignia.
+export const validityLabel: Record<Exclude<DonorInvitation['validity'], 'activa'>, { label: string; tone: Tone }> = {
+  invalidada: { label: 'Anulada', tone: 'neutral' },
+  vencida: { label: 'Vencida', tone: 'neutral' },
+};
+
 export const historyLabel: Record<'confirmada' | 'rechazada', string> = {
   confirmada: 'Intención de asistir confirmada',
   rechazada: 'Indicaste que no podrás asistir',

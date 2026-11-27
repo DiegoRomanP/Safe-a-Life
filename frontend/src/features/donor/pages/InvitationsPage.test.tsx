@@ -34,6 +34,21 @@ describe('DON-03 Mis invitaciones', () => {
     expect(view.textContent).toContain('1 respondida');
   });
 
+  // H-12: una invitación anulada o vencida no se ve como activa, y el plazo lleva etiqueta.
+  it('marca las invitaciones que ya no están vigentes y etiqueta el plazo', async () => {
+    const api = stubDonorApi();
+    api.invitations[1] = { ...api.invitations[1]!, validity: 'invalidada' };
+    api.invitations[2] = { ...api.invitations[2]!, validity: 'vencida' };
+    const view = renderRoute('/donante/invitaciones');
+    await settle();
+    const rows = [...view.querySelectorAll('section[aria-label="Invitaciones"] li')];
+    expect(rows[0]?.textContent).toContain('Plazo: 24 sep 2026');
+    expect(rows[0]?.textContent).not.toContain('Anulada');
+    expect(rows[1]?.textContent).toContain('Anulada');
+    expect(rows[2]?.textContent).toContain('Vencida');
+    expect(view.textContent).toContain('1 activa');
+  });
+
   it('cada enlace «Ver invitación» tiene un nombre accesible distinto', async () => {
     const view = renderRoute('/donante/invitaciones');
     await settle();
