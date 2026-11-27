@@ -68,5 +68,5 @@ services:
         value: resend
       - key: RESEND_API_KEY
         sync: false
-      - key: EMAIL_INBOX_ALLOWLIST # RF-EML-04: bandejas de prueba separadas por comas; con resend, vacía = no sale ningún correo
+      - key: EMAIL_INBOX_ALLOWLIST # RF-EML-04: bandejas de prueba separadas por comas; con resend, vacía = no sale ningún correo. '*' sola = modo demo sin filtro (ADR-005 §7, enmienda 2026-11-27; cuota Resend Free 100/día, correos a terceros reales)
         sync: false

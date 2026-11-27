@@ -11,6 +11,9 @@ Enmendado el 2026-10-22 (F6, aprobación A4 de la persona usuaria; ver
 §3 y §8): puntos 4, 5 y 9. Revisado por `security-privacy-auditor` (2026-10-22):
 PASS con correcciones M1–M3 aplicadas.
 
+Enmendado el 2026-11-27 (decisión de la persona usuaria): punto 7, comodín
+`EMAIL_INBOX_ALLOWLIST='*'` para la demo.
+
 ## Fecha
 
 2026-10-12
@@ -84,6 +87,18 @@ adaptador falso. ADR-003 limita al worker a `EXECUTE` sobre RPC.
 7. **Allowlist de bandejas (RF-EML-04).** Se comprueba justo antes de llamar al
    proveedor; si el destinatario no está permitido se registra un intento
    `permanente` sin llamar a Resend.
+
+   **Enmienda (2026-11-27, decisión de la persona usuaria; ver
+   [`2026-11-27-revision-integral-frontend.md`](../plans/2026-11-27-revision-integral-frontend.md)).**
+   Para la demo de bajo coste (ADR-009) se admite el comodín explícito
+   `EMAIL_INBOX_ALLOWLIST='*'`, solo como única entrada: el worker no filtra
+   bandejas. Lo aprobado arriba no cambia: vacía o ausente con Resend sigue
+   fallando cerrada (ningún envío) y `*` mezclado con correos invalida la
+   configuración al arrancar. Riesgos aceptados: la cuota de Resend Free (100
+   correos/día) se agota con facilidad, cualquier correo escrito en la demo
+   puede llegar a una persona real (datos de terceros, solo datos sintéticos
+   `.example.test` o bandejas propias) y los correos deben conservar el aviso de
+   prototipo académico. No usar `*` fuera de la demo.
 8. **Webhook firmado estilo Svix (C-1).** `POST /api/v1/email-delivery/webhooks/resend`,
    público y sin cookie, con body crudo (`express.raw`, 64 kB). Firma:
    `base64(HMAC-SHA256(secret, "<svix-id>.<svix-timestamp>.<rawBody>"))`
