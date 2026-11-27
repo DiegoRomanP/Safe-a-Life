@@ -144,7 +144,7 @@ describe('SA-05 Solicitudes', () => {
     expect(view.querySelector('main')?.textContent).not.toContain('SOL-91A2');
     await press(view.querySelector('nav a[href="/superadmin/auditoria"]'));
     const first = view.querySelector('tbody tr');
-    expect(first?.textContent).toContain('solicitud.rechazada');
+    expect(first?.textContent).toContain('Solicitud · rechazada');
     expect(first?.textContent).toContain('Falta confirmar la identidad.');
   });
 });

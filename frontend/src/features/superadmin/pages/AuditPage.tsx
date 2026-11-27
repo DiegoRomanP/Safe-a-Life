@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui/Button.js';
 import { Field } from '../../../components/ui/Field.js';
 import { Select } from '../../../components/ui/Select.js';
 import { formatDateTime } from '../../../lib/format.js';
-import { auditResultLabel } from '../labels.js';
+import { auditEventLabel, auditResultLabel } from '../labels.js';
 import { useSuperadmin } from '../SuperadminContext.js';
 import { TableScroll } from '../../../components/ui/TableScroll.js';
 
@@ -24,8 +24,9 @@ export function AuditPage() {
   // Cambiar un filtro vuelve a la primera página.
   const setEventFilter = (value: string) => { setEventFilterState(value); setShown(PAGE); };
   const setResultFilter = (value: string) => { setResultFilterState(value); setShown(PAGE); };
-  const eventOptions = [...new Set(auditEvents.map((item) => item.event))].sort().map((value) => ({ value, label: value }));
-  const visible = auditEvents.filter(
+  const eventOptions = [...new Set(auditEvents.map((item) => item.event))].sort().map((value) => ({ value, label: auditEventLabel(value) }));
+  // Lo más reciente primero, sin depender del orden en que pagine el backend.
+  const visible = [...auditEvents].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).filter(
     (item) => (!eventFilter || item.event === eventFilter) && (!resultFilter || item.result === resultFilter),
   );
   const rows = visible.slice(0, shown);
@@ -100,7 +101,7 @@ export function AuditPage() {
               {rows.map((item) => (
                 <tr key={item.eventId} className="text-ink">
                   <th scope="row" className="px-4 py-4 font-semibold">{formatDateTime(item.occurredAt)}</th>
-                  <td className="px-4 py-4 font-mono text-sm">{item.event}</td>
+                  <td className="px-4 py-4">{auditEventLabel(item.event)}</td>
                   <td className="px-4 py-4">{item.actorCode}</td>
                   <td className="px-4 py-4">{item.resourceCode}</td>
                   <td className="px-4 py-4">{auditResultLabel[item.result]}</td>

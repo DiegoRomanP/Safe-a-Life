@@ -30,6 +30,12 @@ export const auditResultLabel: Record<AuditEvent['result'], string> = {
   fallido: 'Fallido',
 };
 
+/** «solicitud.correo_emitido» → «Solicitud · correo emitido». Los códigos crecen con el backend: se leen sin tabla fija. */
+export function auditEventLabel(event: string): string {
+  const text = event.split('.').map((part) => part.replace(/_/g, ' ')).join(' · ');
+  return text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
+}
+
 const fieldLabel = { name: 'nombre', email: 'correo', declaredBloodType: 'grupo declarado', deletion: 'datos' } as const;
 
 /** «Corrección de grupo declarado», «Eliminación de datos». */
