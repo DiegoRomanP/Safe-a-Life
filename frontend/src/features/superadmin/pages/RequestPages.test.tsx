@@ -95,6 +95,21 @@ describe('SA-05 Solicitudes', () => {
     expect(view.querySelector('h1')?.parentElement?.textContent).toContain('En ejecución');
   });
 
+  // R-1: la RPC puede responder 200 con la solicitud «fallida»: se avisa como error, no como éxito ni «en ejecución».
+  it('una ejecución que termina fallida se anuncia como error', async () => {
+    api().executionStatus = 'fallida';
+    const view = renderRoute(`/superadmin/solicitudes/${CORRECTION}`);
+    await settle();
+    await press(choice(view, 'aprobada'));
+    type(control(view, 'Motivo de la decisión'), 'Corrección documentada.');
+    await press(button(view, 'Registrar decisión'));
+    type(control(view, 'Motivo de la ejecución'), 'Aplicar la corrección aprobada.');
+    await press(button(view, 'Ejecutar solicitud'));
+    await stepUp(view);
+    expect(live(view)).not.toContain('Acción completada');
+    expect(view.querySelector('main [role="alert"]')?.textContent).toContain('SOL-7F21 no se pudo ejecutar');
+  });
+
   it('enviar el formulario sin elegir decisión no aprueba (Enter en el motivo)', async () => {
     const view = renderRoute(`/superadmin/solicitudes/${CORRECTION}`);
     await settle();

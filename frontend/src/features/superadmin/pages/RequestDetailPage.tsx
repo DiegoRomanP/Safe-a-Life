@@ -52,6 +52,8 @@ export function RequestDetailPage() {
   const { requestId = '' } = useParams();
   const { requests, grantReview, donorDataFor, decideRequest, executeRequest } = useSuperadmin();
   const { requireStepUp, stepUpPanel } = useStepUpGate();
+  // La ejecución puede responder 200 con la solicitud «fallida»: es un error, no un aviso de éxito.
+  const [executionFailed, setExecutionFailed] = useState(false);
   const [accessReason, setAccessReason] = useState('');
   const [accessError, setAccessError] = useState<string>();
   const [decisionReason, setDecisionReason] = useState('');
@@ -129,9 +131,15 @@ export function RequestDetailPage() {
     if (found) return executeRef.current?.focus();
     const reason = executeReason.trim();
     requireStepUp('ejecutar esta solicitud', async () => {
+      setExecutionFailed(false);
       const updated = await executeRequest(request!.requestId, isCorrection ? fields : DELETION_FIELDS, reason);
       if (!updated) return;
       setExecuteReason('');
+      if (updated.status === 'fallida') {
+        setNotice(null);
+        setExecutionFailed(true);
+        return;
+      }
       setNotice(
         updated.status === 'completada'
           ? { message: `${code} ejecutada`, detail: 'La solicitud quedó completada.' }
@@ -234,6 +242,11 @@ export function RequestDetailPage() {
       {stepUpPanel}
       <ActionError />
       <ResultNotice notice={notice} />
+      {executionFailed && (
+        <Alert tone="danger" title={`${code} no se pudo ejecutar`}>
+          La solicitud quedó en estado «Fallida». Revisa su estado antes de continuar.
+        </Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Datos de la solicitud">

@@ -32,8 +32,8 @@ export type SuperadminApiStub = {
   readStatus: number | null;
   /** Si no es null, las escrituras responden con ese estado (p. ej. 409). */
   writeStatus: number | null;
-  /** Estado con que responde la ejecución: «completada» o, si el proceso sigue, «en_ejecucion». */
-  executionStatus: 'completada' | 'en_ejecucion';
+  /** Estado con que responde la ejecución: «completada», «en_ejecucion» si el proceso sigue o «fallida». */
+  executionStatus: 'completada' | 'en_ejecucion' | 'fallida';
 };
 
 const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
