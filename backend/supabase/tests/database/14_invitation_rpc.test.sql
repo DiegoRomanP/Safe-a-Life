@@ -432,8 +432,8 @@ select is((select count(*)::int from pg_proc p where p.proname in ('authorize_in
   and not exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0)), 6, 'authenticated las ejecuta y PUBLIC no');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('api', 'app') and p.prosecdef and pg_get_userbyid(p.proowner) = 'postgres'),
-  array['delete_mfa_factors', 'delete_stale_assisted_account', 'purge_inert_auth_users', 'user_email', 'user_id_by_email', 'worker_delete_inert_user', 'worker_revoke_sessions'],
-  'las DEFINER de postgres siguen siendo siete');
+  array['delete_mfa_factors', 'delete_stale_assisted_account', 'own_email', 'purge_inert_auth_users', 'user_email', 'user_id_by_email', 'worker_delete_inert_user', 'worker_revoke_sessions'],
+  'las DEFINER de postgres siguen siendo ocho (siete de P-12 más own_email de H-16)');
 select ok((select strpos(prosrc, 'order by o.outbox_id for update') between 1 and strpos(prosrc, 'app.claim_idempotency') - 1 from pg_proc where oid = 'api.respond_invitation_by_token(text, text, text)'::regprocedure),
   'respond_invitation_by_token bloquea el outbox de la cascada antes de claim_idempotency (D3 reglas 3 y 4)');
 select ok(has_function_privilege('app_privileged', 'app.invitation_slots_valid(jsonb)', 'EXECUTE') and not has_function_privilege('authenticated', 'app.invitation_slots_valid(jsonb)', 'EXECUTE'), 'el validador de slots solo lo ejecuta app_privileged');
