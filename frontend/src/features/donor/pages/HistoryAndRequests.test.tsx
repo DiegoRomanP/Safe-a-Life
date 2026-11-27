@@ -48,6 +48,8 @@ describe('DON-05 Mis solicitudes', () => {
     expect(first?.textContent).toContain('Pendiente');
     expect(first?.textContent).toContain('22 sep 2026');
     expect(first?.querySelector('td:last-child')?.textContent).toBe('22 sep 2026, 10:14 · Lima, UTC−5');
+    // H-26: las dos columnas de fecha usan el mismo formato.
+    expect(first?.querySelector('td:nth-last-child(2)')?.textContent).toMatch(/^22 sep 2026, \d{2}:\d{2} · Lima, UTC−5$/);
   });
 
   it('describe el cambio de correo y la corrección de nombre', async () => {

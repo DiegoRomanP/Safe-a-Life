@@ -6,7 +6,7 @@ import { QueryView } from '../../../components/states/QueryView.js';
 import { SuccessNotice } from '../../../components/states/SuccessNotice.js';
 import { Alert } from '../../../components/ui/Alert.js';
 import { LinkButton } from '../../../components/ui/LinkButton.js';
-import { formatDate, formatDateTime } from '../../../lib/format.js';
+import { formatDateTime } from '../../../lib/format.js';
 import { useDemoQuery } from '../../../lib/useDemoQuery.js';
 import { useDonorDemo } from '../DonorDemoContext.js';
 import { requestCode, requestStatusLabel, requestTypeLabel } from '../labels.js';
@@ -87,7 +87,7 @@ function RequestList({ requests }: { requests: CorrectionRequest[] }) {
               </th>
               <td className="px-4 py-4">{requestTypeLabel(request)}</td>
               <td className="px-4 py-4">{requestStatusLabel[request.status]}</td>
-              <td className="px-4 py-4">{formatDate(request.createdAt)}</td>
+              <td className="px-4 py-4">{formatDateTime(request.createdAt)}</td>
               <td className="px-4 py-4">{formatDateTime(request.updatedAt)}</td>
             </tr>
           ))}
