@@ -156,6 +156,26 @@ describe('parseEnv', () => {
     expect(errorVariables(validEnv({ EMAIL_INBOX_ALLOWLIST: 'no-es-correo' }))).toEqual(['EMAIL_INBOX_ALLOWLIST']);
   });
 
+  describe('comodín `*` de la allowlist (modo demo, decisión 2026-11-27)', () => {
+    it('`*` como única entrada activa inboxAllowAll con la lista vacía', () => {
+      const config = parseEnv(validEnv({ EMAIL_INBOX_ALLOWLIST: ' * ' }));
+      expect(config.email.inboxAllowAll).toBe(true);
+      expect(config.email.inboxAllowlist).toEqual([]);
+    });
+
+    it('vacía o ausente no activa el comodín (falla cerrada)', () => {
+      expect(parseEnv(validEnv({ EMAIL_INBOX_ALLOWLIST: '' })).email.inboxAllowAll).toBe(false);
+      expect(parseEnv(validEnv()).email.inboxAllowAll).toBe(false);
+      expect(parseEnv(validEnv({ EMAIL_INBOX_ALLOWLIST: 'a@example.test' })).email.inboxAllowAll).toBe(false);
+    });
+
+    it('rechaza `*` mezclado con correos o repetido', () => {
+      expect(errorVariables(validEnv({ EMAIL_INBOX_ALLOWLIST: '*,a@example.test' }))).toEqual(['EMAIL_INBOX_ALLOWLIST']);
+      expect(errorVariables(validEnv({ EMAIL_INBOX_ALLOWLIST: 'a@example.test,*' }))).toEqual(['EMAIL_INBOX_ALLOWLIST']);
+      expect(errorVariables(validEnv({ EMAIL_INBOX_ALLOWLIST: '*,*' }))).toEqual(['EMAIL_INBOX_ALLOWLIST']);
+    });
+  });
+
   it('valida el puerto como entero entre 1 y 65535', () => {
     expect(parseEnv(validEnv({ PORT: '8080' })).port).toBe(8080);
     for (const invalid of ['0', '65536', '3000.5', 'abc']) {

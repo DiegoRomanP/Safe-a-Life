@@ -20,6 +20,14 @@ import type { EmailSender } from './modules/email-delivery/application/email-sen
 /** Las purgas no son urgentes: cada 10 minutos basta (la ventana más corta es de 15 min). */
 const PURGE_EVERY_MS = 10 * 60_000;
 
+/**
+ * Con Resend la allowlist falla cerrada (vacía = Set vacío, no sale nada); solo el comodín explícito `*` (modo demo,
+ * decisión 2026-11-27) la quita. Con el remitente falso y el buzón local no hay envío real que restringir (RF-EML-04).
+ */
+export function resolveInboxAllowlist(email: Pick<WorkerConfig['email'], 'provider' | 'inboxAllowlist' | 'inboxAllowAll'>): ReadonlySet<string> | null {
+  return email.provider === 'resend' && !email.inboxAllowAll ? new Set(email.inboxAllowlist) : null;
+}
+
 export interface WorkerOverrides {
   /** Solo pruebas: sustituye al remitente (por ejemplo un `FakeEmailSender` programable). */
   readonly sender?: EmailSender;
@@ -52,8 +60,7 @@ export function buildWorker(config: WorkerConfig, logger: Logger, overrides: Wor
     : config.email.provider === 'dev-mailbox'
       ? createDevMailboxSender(fileURLToPath(new URL('../.dev-mailbox/', import.meta.url)))
       : new FakeEmailSender());
-  // Con Resend la allowlist falla cerrada; con el remitente falso y el buzón local no hay envío real que restringir (RF-EML-04).
-  const inboxAllowlist = config.email.provider === 'resend' ? new Set(config.email.inboxAllowlist) : null;
+  const inboxAllowlist = resolveInboxAllowlist(config.email);
 
   const processor = createOutboxProcessor({
     gateway, sender, keyring: config.secrets.outboxKeyring, appPublicUrl: config.appPublicUrl, inboxAllowlist,

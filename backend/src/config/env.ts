@@ -32,6 +32,8 @@ export interface AppConfig {
     /** Secreto de firma del webhook ya decodificado de `whsec_<base64>`. */
     resendWebhookSecret: Buffer | undefined;
     inboxAllowlist: readonly string[];
+    /** `EMAIL_INBOX_ALLOWLIST='*'` (modo demo, decisión 2026-11-27): sin filtro de bandejas. Vacía sigue bloqueando. */
+    inboxAllowAll: boolean;
   }>;
 }
 
@@ -70,7 +72,7 @@ export interface WorkerConfig {
   readonly production: boolean;
   readonly worker: Readonly<{ email: string; password: string; pollMs: number }>;
   readonly appPublicUrl: string;
-  readonly email: Readonly<{ provider: EmailProvider; from: string; resendApiKey: string | undefined; inboxAllowlist: readonly string[] }>;
+  readonly email: Readonly<{ provider: EmailProvider; from: string; resendApiKey: string | undefined; inboxAllowlist: readonly string[]; inboxAllowAll: boolean }>;
 }
 
 /** Configuración de la API: es `AppConfig` con `scope: 'api'` (sin WORKER_*); `all` exige ambas identidades (pruebas). */
@@ -127,9 +129,12 @@ export function parseApiEnv(source: Source): ApiConfig {
 function parseEmailSettings(source: Source, reject: Reject) {
   const provider = parseProvider(read(source, 'EMAIL_PROVIDER'), reject);
   const resendApiKey = provider === 'resend' ? required(source, 'RESEND_API_KEY', reject) : undefined;
-  const inboxAllowlist = Object.freeze(parseEmailList(read(source, 'EMAIL_INBOX_ALLOWLIST'), reject));
+  const rawAllowlist = read(source, 'EMAIL_INBOX_ALLOWLIST');
+  // `*` solo vale como única entrada; mezclado con correos lo rechaza parseEmailList.
+  const inboxAllowAll = rawAllowlist?.trim() === '*';
+  const inboxAllowlist = Object.freeze(inboxAllowAll ? [] : parseEmailList(rawAllowlist, reject));
   const from = parseEmail('EMAIL_FROM', required(source, 'EMAIL_FROM', reject), reject);
-  return { provider, from, resendApiKey: resendApiKey || undefined, inboxAllowlist };
+  return { provider, from, resendApiKey: resendApiKey || undefined, inboxAllowlist, inboxAllowAll };
 }
 
 export function parseEnv(source: Source, scope: ConfigScope = 'all'): AppConfig {
@@ -210,6 +215,7 @@ export function parseEnv(source: Source, scope: ConfigScope = 'all'): AppConfig 
       resendApiKey: emailSettings.resendApiKey,
       resendWebhookSecret,
       inboxAllowlist: emailSettings.inboxAllowlist,
+      inboxAllowAll: emailSettings.inboxAllowAll,
     }),
   });
 }
