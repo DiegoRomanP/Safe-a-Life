@@ -150,7 +150,7 @@ describe('Estados de carga del área del donante', () => {
 });
 
 describe('Envíos de formularios del donante', () => {
-  it('un conflicto al crear la solicitud no navega y al revisarlo el foco vuelve al envío', async () => {
+  it('un conflicto al crear la solicitud no navega y explica que ya hay una abierta de ese tipo', async () => {
     const view = renderRoute('/donante/solicitudes/nueva');
     await settle();
     api.writeStatus = 409;
@@ -159,8 +159,9 @@ describe('Envíos de formularios del donante', () => {
     click(view.querySelector('button[type="submit"]'));
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Nueva solicitud');
-    expect(view.querySelector('main [role="alert"]')?.textContent).toContain('el tuyo no se guardó');
-    click(button(view, 'Revisar cambios'));
-    expect(document.activeElement).toBe(view.querySelector('button[type="submit"]'));
+    expect(view.querySelector('main [role="alert"]')?.textContent).toContain('Ya tienes una solicitud abierta de este tipo');
+    // Al cambiar de tipo, el aviso del tipo anterior ya no aplica.
+    click(view.querySelector('input[value="eliminacion"]'));
+    expect(view.querySelector('main [role="alert"]')).toBeNull();
   });
 });
