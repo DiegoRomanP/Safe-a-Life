@@ -49,6 +49,16 @@ describe('DON-03 Mis invitaciones', () => {
     expect(view.textContent).toContain('1 activa');
   });
 
+  // H-13: si la invitación ya no admite respuestas, el título no pregunta por la asistencia.
+  it('el detalle de una invitación cerrada no pregunta por la asistencia', async () => {
+    const api = stubDonorApi();
+    api.invitations[0] = { ...api.invitations[0]!, validity: 'vencida' };
+    const view = renderRoute(`/donante/invitaciones/${api.invitations[0]!.invitationId}`);
+    await settle();
+    expect(view.querySelector('h1')?.textContent).toBe('Invitación cerrada');
+    expect(view.textContent).toContain('Esta invitación ya no admite respuestas.');
+  });
+
   it('cada enlace «Ver invitación» tiene un nombre accesible distinto', async () => {
     const view = renderRoute('/donante/invitaciones');
     await settle();

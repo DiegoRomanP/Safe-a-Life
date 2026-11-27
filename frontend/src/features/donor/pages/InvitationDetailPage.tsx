@@ -84,7 +84,7 @@ function InvitationDetail({ invitation, refreshing, onReload }: InvitationDetail
           <Badge tone={current.tone}>{`Tu respuesta: ${current.label}`}</Badge>
         </div>
         <h1 id="invitacion-titulo" className="text-3xl font-bold text-ink">
-          ¿Deseas registrar tu intención de asistir?
+          {canRespond ? '¿Deseas registrar tu intención de asistir?' : 'Invitación cerrada'}
         </h1>
         <div>
           <h2 className="text-xl font-semibold text-petrol">{invitation.hospitalName}</h2>
