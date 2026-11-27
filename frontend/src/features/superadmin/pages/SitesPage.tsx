@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader.js';
 import { EmptyState } from '../../../components/states/EmptyState.js';
 import { Alert } from '../../../components/ui/Alert.js';
@@ -47,7 +48,9 @@ const SITE_MAP_LABELS = {
 export function SitesPage() {
   const { hospitals, sites, createSite, approveSite } = useSuperadmin();
   const [hospitalFilter, setHospitalFilter] = useState('');
-  const [stateFilter, setStateFilter] = useState('');
+  // «Revisar» desde Tareas llega con ?estado=revision.
+  const [searchParams] = useSearchParams();
+  const [stateFilter, setStateFilter] = useState(() => (stateLabel[searchParams.get('estado') as SiteState] ? searchParams.get('estado')! : ''));
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ hospital: '', name: '', address: '', latitude: '', longitude: '' });
   const [errors, setErrors] = useState<Errors>({});

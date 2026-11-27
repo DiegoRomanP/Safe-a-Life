@@ -20,17 +20,20 @@ export function TasksPage() {
   const { requireStepUp, stepUpPanel } = useStepUpGate();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
-  const count = (kind: SuperadminTask['kind']) => tasks.filter((task) => task.kind === kind).length;
-  const sorted = [...tasks].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // listSuperadminTasks no emite `correction_request`: las solicitudes pendientes salen de la lista de solicitudes,
+  // con el requestId como taskId.
+  const pendingRequests: SuperadminTask[] = requests
+    .filter((request) => request.status === 'pendiente')
+    .map((request) => ({ taskId: request.requestId, kind: 'correction_request', createdAt: request.createdAt, resourceCode: requestCode(request.requestId) }));
+  const items = [...tasks.filter((task) => task.kind !== 'correction_request'), ...pendingRequests];
+  const count = (kind: SuperadminTask['kind']) => items.filter((task) => task.kind === kind).length;
+  const sorted = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   // Destino de «Revisar» según el tipo. Las políticas de reconocimiento son
-  // borrador en el contrato y todavía no tienen vista.
+  // borrador en el contrato y todavía no tienen vista ni indicador.
   function targetOf(task: SuperadminTask): string | null {
-    if (task.kind === 'correction_request') {
-      const request = requests.find((item) => requestCode(item.requestId) === task.resourceCode);
-      return request ? `/superadmin/solicitudes/${request.requestId}` : '/superadmin/solicitudes';
-    }
-    if (task.kind === 'hospital_review') return '/superadmin/sedes';
+    if (task.kind === 'correction_request') return `/superadmin/solicitudes/${task.taskId}`;
+    if (task.kind === 'hospital_review') return '/superadmin/sedes?estado=revision';
     return null;
   }
 
@@ -51,11 +54,10 @@ export function TasksPage() {
       <ActionError />
       <ResultNotice notice={notice} />
       <PageHeader title="Tareas administrativas" description="Resuelve acciones pendientes sin navegar el padrón de donantes." />
-      <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <StatCard value={count('correction_request')} label="Solicitudes pendientes" accent={accentWhenPending(count('correction_request'), 'warning')} />
         <StatCard value={count('hospital_review')} label="Sedes por revisar" accent="petrol" />
         <StatCard value={count('delivery_failure')} label="Fallos de entrega" accent={accentWhenPending(count('delivery_failure'), 'danger')} />
-        <StatCard value={count('recognition_policy')} label="Políticas por moderar" accent="muted" />
       </section>
       <section aria-labelledby="prioridad-titulo" className="flex flex-col gap-4">
         <h2 id="prioridad-titulo" className="text-xl font-semibold text-ink">
