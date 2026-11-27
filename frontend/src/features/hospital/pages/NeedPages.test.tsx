@@ -144,6 +144,8 @@ describe('Lotes de invitación (reales)', () => {
     await press(button(view, 'Solicitar lote'));
     await settle();
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('No había donantes compatibles disponibles');
+    // H-18: un lote vacío no es un éxito.
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).not.toContain('Acción completada');
   });
 
   it('una necesidad que no está activa no admite lotes', async () => {
