@@ -6,7 +6,7 @@ import { registerSuperadminApi } from '../../../test/superadminApi.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 
 setupRender();
-registerSuperadminApi();
+const api = registerSuperadminApi();
 
 const CORRECTION = '7f21a8b3-4e5f-4a71-9c23-3d4e5f6a7b84';
 const DELETION = '91a2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c01';
@@ -75,6 +75,22 @@ describe('SA-05 Solicitudes', () => {
     await stepUp(view);
     expect(live(view)).toContain('SOL-7F21 ejecutada');
     expect(view.querySelector('h1')?.parentElement?.textContent).toContain('Completada');
+  });
+
+  // H-15: si la ejecución sigue en curso, el aviso no dice «completada».
+  it('una ejecución que sigue en curso no se anuncia como completada', async () => {
+    api().executionStatus = 'en_ejecucion';
+    const view = renderRoute(`/superadmin/solicitudes/${CORRECTION}`);
+    await settle();
+    await press(choice(view, 'aprobada'));
+    type(control(view, 'Motivo de la decisión'), 'Corrección documentada.');
+    await press(button(view, 'Registrar decisión'));
+    type(control(view, 'Motivo de la ejecución'), 'Aplicar la corrección aprobada.');
+    await press(button(view, 'Ejecutar solicitud'));
+    await stepUp(view);
+    expect(live(view)).not.toContain('quedó completada');
+    expect(live(view)).toContain('en curso');
+    expect(view.querySelector('h1')?.parentElement?.textContent).toContain('En ejecución');
   });
 
   it('enviar el formulario sin elegir decisión no aprueba (Enter en el motivo)', async () => {

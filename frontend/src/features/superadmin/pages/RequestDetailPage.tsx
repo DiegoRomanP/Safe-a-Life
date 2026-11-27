@@ -129,9 +129,14 @@ export function RequestDetailPage() {
     if (found) return executeRef.current?.focus();
     const reason = executeReason.trim();
     requireStepUp('ejecutar esta solicitud', async () => {
-      if (!(await executeRequest(request!.requestId, isCorrection ? fields : DELETION_FIELDS, reason))) return;
+      const updated = await executeRequest(request!.requestId, isCorrection ? fields : DELETION_FIELDS, reason);
+      if (!updated) return;
       setExecuteReason('');
-      setNotice({ message: `${code} ejecutada`, detail: 'La solicitud quedó completada.' });
+      setNotice(
+        updated.status === 'completada'
+          ? { message: `${code} ejecutada`, detail: 'La solicitud quedó completada.' }
+          : { message: `${code} en ejecución`, detail: 'La ejecución sigue en curso; el estado cambiará cuando termine.' },
+      );
     });
   }
 
