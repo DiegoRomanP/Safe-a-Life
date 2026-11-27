@@ -62,14 +62,23 @@ describe('RequireRole (área del donante)', () => {
     expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
   });
 
-  it('una sesión de otro rol no entra al área del donante ni consulta al backend', async () => {
+  // H-21: una sesión válida de otro rol vuelve a su propia área, no a /ingresar.
+  it('una sesión de otro rol no entra al área del donante ni la consulta; vuelve a su área', async () => {
     const urls = stubFetch(() => json({}));
 
     const view = renderRoute('/donante/perfil', { ...TEST_DONOR_SESSION, role: 'superadmin', aal: 2 });
     await settleRoute();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
-    expect(urls).toEqual([]);
+    expect(view.querySelector('nav[aria-label="Cuenta del donante"]')).toBeNull();
+    expect(view.querySelector('nav[aria-label="Administración central"]')).not.toBeNull();
+    expect(urls.some((url) => url.includes('/donors/'))).toBe(false);
+  });
+
+  it('un donante que abre /superadmin vuelve a su área, no a /ingresar', async () => {
+    stubFetch((url) => (url.endsWith('/donors/me/profile') ? json({ data: demoProfile }) : json({})));
+    const view = renderRoute('/superadmin', TEST_DONOR_SESSION);
+    await settleRoute();
+    expect(view.querySelector('nav[aria-label="Cuenta del donante"]')).not.toBeNull();
   });
 
   it('dos restauraciones simultáneas (p. ej. StrictMode) hacen un solo GET de sesión', async () => {
