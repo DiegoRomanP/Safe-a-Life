@@ -19,6 +19,13 @@ export function ActivateAccountPage() {
   const [status, setStatus] = useState<TokenStatus>(token ? 'valid' : 'invalid');
   useLinkPreview(token ? `/assisted-activation-actions/${encodeURIComponent(token)}` : null, setStatus);
   const [step, setStep] = useState<'preview' | 'password'>('preview');
+  // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  const [checkedToken, setCheckedToken] = useState(token);
+  if (checkedToken !== token) {
+    setCheckedToken(token);
+    setStatus(token ? 'valid' : 'invalid');
+    setStep('preview');
+  }
 
   return (
     <AuthShell

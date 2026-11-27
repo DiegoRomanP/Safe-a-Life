@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { click, settle, setupRender } from '../../../test/render.js';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { routes } from '../../../app/routes.js';
+import { click, render, settle, setupRender } from '../../../test/render.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 
 setupRender();
@@ -127,5 +129,24 @@ describe('Confirmar cambio de correo', () => {
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     click(view.querySelector('input[value="expired"]'));
     expect(view.textContent).toContain('Crea una nueva solicitud de cambio de correo desde tu cuenta.');
+  });
+});
+
+// R-2: otro enlace abierto en la misma pestaña (mismo path, otro #) se comprueba desde cero.
+describe('Enlace nuevo en la misma pestaña', () => {
+  it.each([
+    ['/activar-cuenta', 'Puedes reclamar la cuenta asistida'],
+    ['/cambiar-correo', 'Confirma tu nuevo correo'],
+  ])('%s vuelve a mostrar el enlace válido cuando cambia el token', async (path, validTitle) => {
+    let status = 410;
+    vi.stubGlobal('fetch', async () => ({ ok: status < 300, status, json: async () => (status < 300 ? { data: { action: 'cambiar_email', expiresAt: '2026-12-01T00:00:00Z' } } : { error: { code: 'X' } }) }));
+    const router = createMemoryRouter(routes, { initialEntries: [`${path}#${'tok_primero_sintetico_'.padEnd(45, 'x')}`] });
+    const view = render(<RouterProvider router={router} />);
+    await settle();
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    status = 200;
+    await act(() => router.navigate(`${path}#${'tok_segundo_sintetico_'.padEnd(45, 'y')}`));
+    await settle();
+    expect(view.querySelector('h1')?.textContent).toBe(validTitle);
   });
 });

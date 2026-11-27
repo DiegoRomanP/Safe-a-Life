@@ -29,6 +29,12 @@ const changeCopy: TokenStatusCopy = {
 export function ConfirmEmailChangePage() {
   const { token } = useFragmentToken();
   const [status, setStatus] = useState<TokenStatus>(token ? 'valid' : 'invalid');
+  // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  const [checkedToken, setCheckedToken] = useState(token);
+  if (checkedToken !== token) {
+    setCheckedToken(token);
+    setStatus(token ? 'valid' : 'invalid');
+  }
   useLinkPreview(token ? `/donor-email-change-actions/${encodeURIComponent(token)}` : null, setStatus);
 
   async function confirm(): Promise<boolean> {
