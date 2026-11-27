@@ -28,7 +28,7 @@ function verifyFailure(error: unknown): Notice {
 }
 
 // AUTH-05 MFA al ingresar (hospital y superadmin). Con el reto del login se escribe el código; sin factor enrolado se
-// configura el autenticador primero. El step-up por acción sensible llega con las pantallas de superadmin (F3).
+// configura el autenticador primero. El step-up por acción sensible lo pide cada pantalla del superadmin (StepUpPanel).
 // shortcut: se muestra la clave del autenticador como texto, sin código QR; añadir QR si se incorpora una librería.
 export function VerifyIdentityPage() {
   const navigate = useNavigate();

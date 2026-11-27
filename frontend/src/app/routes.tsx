@@ -99,7 +99,7 @@ export const routes: RouteObject[] = [
           ] },
         ],
       },
-      // Área del superadmin: exige sesión real con MFA (aal 2). Sus datos siguen demo hasta conectar F3.
+      // Área del superadmin: exige sesión real con MFA (aal 2). Sus datos vienen del backend real.
       {
         path: 'superadmin',
         element: <RequireRole allow="superadmin"><SuperadminLayout /></RequireRole>,
