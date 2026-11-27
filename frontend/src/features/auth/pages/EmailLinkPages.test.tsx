@@ -96,10 +96,14 @@ describe('Confirmar cambio de correo', () => {
     });
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     expect(view.querySelector('h1')?.textContent).toBe('Confirma tu nuevo correo');
-    expect(requests).toEqual([]);
+    await settle();
     click(buttonByText(view, 'Confirmar nuevo correo'));
     await settle();
-    expect(requests.map(({ url, init }) => [url, init?.method])).toEqual([[`/api/v1/donor-email-change-actions/${TOKEN}`, 'POST']]);
+    // La vista previa (GET) no consume el enlace; solo el POST confirma.
+    expect(requests.map(({ url, init }) => [url, init?.method ?? 'GET'])).toEqual([
+      [`/api/v1/donor-email-change-actions/${TOKEN}`, 'GET'],
+      [`/api/v1/donor-email-change-actions/${TOKEN}`, 'POST'],
+    ]);
     expect(document.activeElement?.textContent).toBe('Correo actualizado');
   });
 
@@ -107,6 +111,14 @@ describe('Confirmar cambio de correo', () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 410, json: async () => ({ error: { code: 'X' } }) }));
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     click(buttonByText(view, 'Confirmar nuevo correo'));
+    await settle();
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+  });
+
+  // H-09: un enlace ya usado se detecta al abrirlo (getEmailChangePreview), no al pulsar.
+  it('la vista previa (GET) de un enlace usado o vencido lo muestra sin pulsar nada', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 410, json: async () => ({ error: { code: 'X' } }) }));
+    const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
   });

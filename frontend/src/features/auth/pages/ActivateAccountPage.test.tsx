@@ -48,7 +48,7 @@ describe('AUTH-03 Reclamar cuenta asistida', () => {
     type(openPasswordStep(view), 'corta');
     click(view.querySelector('button[type="submit"]'));
     expect(view.textContent).toContain('al menos 12 caracteres');
-    expect(requests).toEqual([]);
+    expect(requests.filter(({ init }) => init?.method === 'POST')).toEqual([]);
   });
 
   it('reclama la cuenta con un POST al enlace (sin pintar el token) y lleva a ingresar', async () => {
@@ -58,10 +58,11 @@ describe('AUTH-03 Reclamar cuenta asistida', () => {
     click(view.querySelector('button[type="submit"]'));
     await settle();
 
-    expect(requests).toHaveLength(1);
-    expect(requests[0]?.url).toBe(`/api/v1/assisted-activation-actions/${TOKEN}/claim`);
-    expect(requests[0]?.init?.method).toBe('POST');
-    expect(JSON.parse(String(requests[0]?.init?.body))).toEqual({ password: 'clave-de-demo-larga' });
+    // La vista previa (GET) no consume el enlace; el único POST es el reclamo.
+    const posts = requests.filter(({ init }) => init?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.url).toBe(`/api/v1/assisted-activation-actions/${TOKEN}/claim`);
+    expect(JSON.parse(String(posts[0]?.init?.body))).toEqual({ password: 'clave-de-demo-larga' });
     expect(view.querySelector('h1')?.textContent).toBe('Cuenta activada');
     expect(view.querySelector('a[href="/ingresar"]')).not.toBeNull();
     expect(view.innerHTML).not.toContain(TOKEN);
@@ -74,6 +75,15 @@ describe('AUTH-03 Reclamar cuenta asistida', () => {
     click(view.querySelector('button[type="submit"]'));
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe(title);
+  });
+
+  // H-09: un enlace ya usado se detecta al abrirlo (getAssistedActivationPreview), no al reclamar.
+  it('la vista previa (GET) de un enlace usado o vencido lo muestra sin pulsar nada', async () => {
+    const requests = stubClaim(410);
+    const view = renderRoute(`/activar-cuenta#${TOKEN}`);
+    await settle();
+    expect(requests.map(({ url, init }) => [url, init?.method ?? 'GET'])).toEqual([[`/api/v1/assisted-activation-actions/${TOKEN}`, 'GET']]);
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
   });
 
   it('una contraseña rechazada (422) pide otra y conserva el formulario', async () => {
