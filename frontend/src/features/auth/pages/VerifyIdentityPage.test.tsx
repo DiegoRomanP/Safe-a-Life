@@ -183,6 +183,15 @@ describe('AUTH-05 MFA', () => {
     expect(view.querySelector('nav[aria-label="Cuenta del hospital"]')).not.toBeNull();
     });
 
+    // H-07 (mitigación): tras recargar no hay reto en memoria; quien ya configuró el autenticador no debe tener que
+    // provocar el 409 para saber que tiene que volver a ingresar.
+    it('sin reto explica que quien ya configuró el autenticador debe volver a ingresar', () => {
+      const view = renderRoute('/verificar-identidad', adminAal1);
+      expect(view.textContent).toContain('Si ya lo configuraste');
+      const relogin = view.querySelector('a[href="/ingresar"]');
+      expect(relogin?.textContent).toBe('Ya lo configuré: volver a ingresar');
+    });
+
     it('si ya hay un factor (409) pide ingresar de nuevo para recibir un reto', async () => {
       stubFetch(() => reply({ error: { code: 'STATE_CONFLICT' } }, 409));
       const view = renderRoute('/verificar-identidad', adminAal1);
