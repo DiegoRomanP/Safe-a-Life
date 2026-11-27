@@ -24,7 +24,7 @@ const adminCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'Usada' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'Pide a la administración central una nueva invitación para continuar.',
+    detail: 'Si ya la aceptaste, ingresa con tu cuenta. Si no, pide a la administración central una nueva invitación.',
   },
 };
 

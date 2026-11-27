@@ -61,11 +61,13 @@ describe('Invitación de administrador de hospital', () => {
     expect(view.innerHTML).not.toContain(TOKEN);
   });
 
-  it.each([[410, 'Enlace vencido'], [404, 'Enlace no disponible']])('un %i en la vista previa muestra «%s»', async (status, title) => {
+  it.each([[410, 'Enlace usado o vencido'], [404, 'Enlace no disponible']])('un %i en la vista previa muestra «%s»', async (status, title) => {
     stubInvitation(201, status);
     const view = renderRoute(`/invitacion-administrador#${TOKEN}`);
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe(title);
+    // H-08: un 410 puede ser una invitación ya aceptada; se ofrece ingresar.
+    if (status === 410) expect(view.textContent).toContain('Si ya la aceptaste');
   });
 
   it('crear la contraseña valida, reclama con POST, guarda la sesión aal 1 y lleva a MFA', async () => {

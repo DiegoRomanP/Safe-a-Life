@@ -24,7 +24,6 @@ const verifyCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    badge: 'Vencido',
     detail: 'Vuelve a registrarte con tu correo para recibir un nuevo enlace.',
   },
 };

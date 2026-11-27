@@ -67,7 +67,7 @@ describe('AUTH-03 Reclamar cuenta asistida', () => {
     expect(view.innerHTML).not.toContain(TOKEN);
   });
 
-  it.each([[410, 'Enlace vencido'], [404, 'Enlace no disponible']])('un %i muestra «%s»', async (status, title) => {
+  it.each([[410, 'Enlace usado o vencido'], [404, 'Enlace no disponible']])('un %i muestra «%s»', async (status, title) => {
     stubClaim(status);
     const view = renderRoute(`/activar-cuenta#${TOKEN}`);
     type(openPasswordStep(view), 'clave-de-demo-larga');
@@ -90,6 +90,6 @@ describe('AUTH-03 Reclamar cuenta asistida', () => {
     const view = renderRoute(`/activar-cuenta#${TOKEN}`);
     const expired = view.querySelector('input[value="expired"]');
     click(expired);
-    expect(view.querySelector('h1')?.textContent).toBe('Enlace vencido');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
   });
 });

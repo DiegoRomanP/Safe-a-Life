@@ -108,7 +108,7 @@ describe('Confirmar cambio de correo', () => {
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     click(buttonByText(view, 'Confirmar nuevo correo'));
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Enlace vencido');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
   });
 
   it('el enlace vencido pide una nueva solicitud desde la cuenta', () => {

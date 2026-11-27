@@ -72,7 +72,7 @@ describe('AUTH-04 Completar recuperación', () => {
     click(view.querySelector('input[value="expired"]'));
     expect(view.textContent).toContain('Solicita un nuevo enlace de recuperación para continuar.');
     expect(view.textContent).not.toContain('hospital');
-    expect(view.textContent).toContain('Vencido');
+    expect(view.textContent).toContain('No vigente');
   });
 
   function stubReply(status: number, requests: Array<{ url: string; init?: RequestInit }> = []) {
@@ -113,6 +113,9 @@ describe('AUTH-04 Completar recuperación', () => {
     click(view.querySelector('button[type="submit"]'));
     await settle();
     expect(view.textContent).toContain('Solicita un nuevo enlace de recuperación para continuar.');
+    // H-08: el backend no distingue usado de vencido; el texto cubre los dos casos.
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    expect(view.textContent).toContain('Si ya cambiaste tu contraseña');
   });
 
   it.each([[422, 'no cumple los requisitos'], [503, 'Inténtalo de nuevo'], [429, 'demasiados intentos']] as const)(

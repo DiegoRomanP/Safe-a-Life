@@ -19,7 +19,6 @@ const changeCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    badge: 'Vencido',
     detail: 'Crea una nueva solicitud de cambio de correo desde tu cuenta.',
   },
 };

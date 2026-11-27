@@ -20,8 +20,9 @@ export const defaultTokenStatusCopy: TokenStatusCopy = {
     detail: 'Este enlace ya no admite cambios. Ingresa o recupera tu contraseña.',
   },
   expired: {
-    title: 'Enlace vencido',
-    badge: 'Vencida',
+    // 410 del backend: el enlace se usó, venció o se invalidó, y el servidor no dice cuál.
+    title: 'Enlace usado o vencido',
+    badge: 'No vigente',
     tone: 'warning',
     detail: 'Solicita al hospital autorizado una nueva invitación para continuar.',
   },
