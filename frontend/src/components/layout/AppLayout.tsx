@@ -69,15 +69,24 @@ export function AppLayout({ navLabel, navItems, accountTitle, accountRole, initi
           </div>
           <span
             aria-hidden="true"
-            className="flex size-10 items-center justify-center rounded-full bg-panel text-sm font-bold text-white"
+            className="hidden size-10 items-center justify-center rounded-full bg-panel text-sm font-bold text-white sm:flex"
           >
             {initials}
           </span>
+          {/* Móvil: aquí y no junto a las pestañas, que necesitan todo el ancho (a 375 px tapaba la última). */}
+          <button
+            type="button"
+            onClick={signOut}
+            aria-disabled={closing}
+            className="inline-flex min-h-11 items-center rounded px-1 text-sm font-semibold text-petrol underline underline-offset-4 aria-disabled:opacity-70 lg:hidden"
+          >
+            {closing ? 'Cerrando sesión…' : 'Cerrar sesión'}
+          </button>
         </div>
       </header>
 
       <div className="flex flex-1 flex-col lg:flex-row">
-        {/* Móvil: una fila de pestañas desplazable con indicador inferior y «Cerrar sesión» al lado; lg: rail vertical. */}
+        {/* Móvil: una fila de pestañas desplazable con indicador inferior («Cerrar sesión» va en la cabecera); lg: rail vertical. */}
         <aside className="flex items-stretch bg-panel text-white lg:w-60 lg:shrink-0 lg:flex-col lg:py-8">
           {/* scroll-shadow-x: un brillo en el borde indica que hay más secciones hacia ese lado. */}
           <nav
@@ -104,8 +113,8 @@ export function AppLayout({ navLabel, navItems, accountTitle, accountRole, initi
               ))}
             </ul>
           </nav>
-          <div className="flex shrink-0 flex-col items-start justify-center gap-1 border-l border-white/20 px-2 lg:mt-auto lg:border-l-0 lg:px-4">
-            <p className="hidden text-sm text-white/85 lg:block">Sesión protegida</p>
+          <div className="hidden shrink-0 flex-col items-start justify-center gap-1 lg:mt-auto lg:flex lg:px-4">
+            <p className="text-sm text-white/85">Sesión protegida</p>
             <button
               type="button"
               onClick={signOut}
