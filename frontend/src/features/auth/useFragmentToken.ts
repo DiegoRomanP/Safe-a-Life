@@ -10,17 +10,23 @@ const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43,256}$/;
 
 export type FragmentToken = { token: string | null; malformed: boolean };
 
+function parse(hash: string): FragmentToken {
+  const raw = hash.replace(/^#/, '');
+  if (!raw) return { token: null, malformed: false };
+  return TOKEN_SHAPE.test(raw) ? { token: raw, malformed: false } : { token: null, malformed: true };
+}
+
 export function useFragmentToken(): FragmentToken {
   const location = useLocation();
   const navigate = useNavigate();
-  const [value] = useState<FragmentToken>(() => {
-    const raw = location.hash.replace(/^#/, '');
-    if (!raw) return { token: null, malformed: false };
-    return TOKEN_SHAPE.test(raw) ? { token: raw, malformed: false } : { token: null, malformed: true };
-  });
+  const [value, setValue] = useState<FragmentToken>(() => parse(location.hash));
 
   useEffect(() => {
-    if (location.hash) navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+    if (!location.hash) return;
+    // Otro enlace abierto en la misma pestaña (misma ruta, otro fragmento) reemplaza al anterior.
+    const next = parse(location.hash);
+    setValue((current) => (current.token === next.token && current.malformed === next.malformed ? current : next));
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
   }, [location.hash, location.pathname, location.search, navigate]);
 
   return value;
