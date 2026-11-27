@@ -50,7 +50,11 @@ export function SitesPage() {
   const [hospitalFilter, setHospitalFilter] = useState('');
   // «Revisar» desde Tareas llega con ?estado=revision.
   const [searchParams] = useSearchParams();
-  const [stateFilter, setStateFilter] = useState(() => (stateLabel[searchParams.get('estado') as SiteState] ? searchParams.get('estado')! : ''));
+  const [stateFilter, setStateFilter] = useState(() => {
+    const requested = searchParams.get('estado') ?? '';
+    // hasOwn y no `in`/indexación: «constructor» o «toString» no son estados.
+    return Object.hasOwn(stateLabel, requested) ? requested : '';
+  });
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ hospital: '', name: '', address: '', latitude: '', longitude: '' });
   const [errors, setErrors] = useState<Errors>({});

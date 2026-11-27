@@ -54,6 +54,16 @@ describe('SA-01 Tareas administrativas', () => {
     expect(rows.every((row) => row.textContent?.includes('En revisión'))).toBe(true);
   });
 
+  // R-4: un ?estado= que no es un estado de sede (p. ej. una clave heredada de Object) no filtra nada.
+  it('Sedes ignora un estado desconocido en la dirección', async () => {
+    const view = renderRoute('/superadmin/sedes?estado=constructor');
+    await settle();
+    const estado = [...view.querySelectorAll('label')].find((item) => item.textContent?.startsWith('Estado'));
+    const select = view.querySelector(`#${CSS.escape(estado?.getAttribute('for') ?? '')}`) as HTMLSelectElement | null;
+    expect(select?.value).toBe('');
+    expect(view.querySelectorAll('tbody tr').length).toBe(api().sites.length);
+  });
+
   it('reintenta una entrega fallida con step-up y la quita de la cola', async () => {
     api().tasks.push({ taskId: 'd3f4a5b6-0004-4c7d-8e9f-0a1b2c3d4e44', kind: 'delivery_failure', createdAt: '2026-09-25T10:00:00Z', resourceCode: 'INV-5C10' });
     const view = renderRoute('/superadmin');
