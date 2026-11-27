@@ -40,7 +40,7 @@ describe('RequireRole (área del donante)', () => {
     // Restaura primero; solo entonces el área pide el perfil (la guarda del área y la propia página).
     expect(urls).toEqual(['/api/v1/auth/session', '/api/v1/auth/csrf-token', '/api/v1/donors/me/profile', '/api/v1/donors/me/profile']);
     expect(view.querySelector('main h1')?.textContent).toBe('Mi perfil');
-    expect(getAuthSession()).toEqual({ role: 'donante', aal: 1, mfaRequired: false, csrfToken: csrf.data.token });
+    expect(getAuthSession()).toEqual({ role: 'donante', aal: 1, mfaRequired: false, displayName: 'Persona sintética', csrfToken: csrf.data.token });
   });
 
   it('sin sesión (401) vuelve a /ingresar sin mostrar el área', async () => {

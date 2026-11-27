@@ -297,7 +297,7 @@ describe('AUTH-01 Inicio de sesión', () => {
       await csrfStarted[0]!.promise;
       csrfReplies[0]!.resolve(jsonResponse(csrf));
     });
-    const firstMemory = { role: 'admin_hospitalario', aal: 1, mfaRequired: true, csrfToken: csrf.data.token };
+    const firstMemory = { role: 'admin_hospitalario', aal: 1, mfaRequired: true, displayName: 'Primera persona sintética', csrfToken: csrf.data.token };
     expect.soft(getAuthSession()).toEqual(firstMemory);
     expect.soft(loginReplies).toHaveLength(postsWhilePending);
     expect.soft(csrfReplies).toHaveLength(1);
@@ -330,7 +330,7 @@ describe('AUTH-01 Inicio de sesión', () => {
       csrfReplies[nextCsrf]!.resolve(jsonResponse(secondCsrf));
       await success;
     });
-    expect(getAuthSession()).toEqual({ role: 'superadmin', aal: 1, mfaRequired: true, csrfToken: secondCsrf.data.token });
+    expect(getAuthSession()).toEqual({ role: 'superadmin', aal: 1, mfaRequired: true, displayName: 'Segunda persona sintética', csrfToken: secondCsrf.data.token });
   });
 
   it('muestra el fallo del login original tras remonte y permite un nuevo intento', async () => {
@@ -379,7 +379,7 @@ describe('AUTH-01 Inicio de sesión', () => {
       csrfReply.resolve(jsonResponse(retryCsrf));
       await success;
     });
-    expect(getAuthSession()).toEqual({ role: 'donante', aal: 1, mfaRequired: false, csrfToken: retryCsrf.data.token });
+    expect(getAuthSession()).toEqual({ role: 'donante', aal: 1, mfaRequired: false, displayName: 'Persona sintética', csrfToken: retryCsrf.data.token });
     // Después entra al área del donante, que ya pide su perfil.
     expect(requests.map(({ url }) => url).filter((url) => url.includes('/auth/'))).toEqual([
       '/api/v1/auth/sessions', '/api/v1/auth/sessions', '/api/v1/auth/csrf-token',

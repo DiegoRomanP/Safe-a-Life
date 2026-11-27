@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { vi, describe, expect, it } from 'vitest';
 import { settle, setupRender } from '../../test/render.js';
-import { renderRoute } from '../../test/renderRoute.js';
+import { TEST_DONOR_SESSION, renderRoute } from '../../test/renderRoute.js';
 import { stubDonorApi } from '../../test/donorApi.js';
 
 setupRender();
@@ -28,6 +28,16 @@ describe('DonorLayout: perfil obligatorio antes de explorar', () => {
     expect(view.querySelector('main h1')?.textContent).toBe('Mis invitaciones');
     // H-11: quien ya tenía el perfil no acaba de completarlo; no hay aviso de éxito.
     expect(view.textContent).not.toContain('Perfil completo');
+  });
+
+  // H-17: la cabecera muestra el nombre de la sesión, no un texto fijo.
+  it('la cabecera muestra el nombre de la persona de la sesión', async () => {
+    stubDonorApi();
+    const view = renderRoute('/donante/invitaciones', { ...TEST_DONOR_SESSION, displayName: 'Ana Sintética' });
+    await settle();
+    const header = view.querySelector('header')?.textContent;
+    expect(header).toContain('Ana Sintética');
+    expect(header).toContain('AS');
   });
 
   it('si no se puede consultar el perfil, el área no se abre y ofrece reintentar', async () => {

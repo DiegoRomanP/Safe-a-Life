@@ -25,6 +25,12 @@ export type AppLayoutProps = {
 // cuenta; rail petróleo con «Saltar al contenido», navegación por rol y
 // «Cerrar sesión». La ruta activa lleva aria-current (NavLink) y un borde
 // blanco a la izquierda. Cerrar sesión borra la sesión del servidor y de memoria y vuelve a /ingresar.
+/** «Ana Sintética» → «AS»; sin nombre, el texto de respaldo. */
+export function initialsOf(name: string | undefined, fallback: string): string {
+  const letters = (name ?? '').trim().split(/\s+/).map((word) => word[0] ?? '').join('').slice(0, 2);
+  return letters ? letters.toLocaleUpperCase('es') : fallback;
+}
+
 export function AppLayout({ navLabel, navItems, accountTitle, accountRole, initials, devTools, notice }: AppLayoutProps) {
   const { pathname } = useLocation();
   const navRef = useRef<HTMLElement>(null);

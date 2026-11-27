@@ -8,6 +8,9 @@ export type LoginSession = Readonly<{
   aal: 1 | 2;
   mfaRequired: boolean;
   mfaChallengeId?: string;
+  // Identidad para la cabecera (actor del contrato). Solo vive en memoria, como el resto de la sesión.
+  displayName?: string;
+  hospitalName?: string;
 }>;
 
 type Credentials = Readonly<{ email: string; password: string }>;
@@ -39,6 +42,8 @@ function parseSession(value: unknown): LoginSession {
     aal: data.aal,
     mfaRequired: data.mfaRequired,
     ...(typeof data.mfaChallengeId === 'string' ? { mfaChallengeId: data.mfaChallengeId } : {}),
+    ...(actor.displayName ? { displayName: actor.displayName } : {}),
+    ...(typeof actor.hospitalName === 'string' && actor.hospitalName ? { hospitalName: actor.hospitalName } : {}),
   };
 }
 

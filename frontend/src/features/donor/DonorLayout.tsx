@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { AppLayout } from '../../components/layout/AppLayout.js';
+import { AppLayout, initialsOf } from '../../components/layout/AppLayout.js';
 import { FocusLayout } from '../../components/layout/FocusLayout.js';
 import { ErrorState } from '../../components/states/ErrorState.js';
 import { ForbiddenState } from '../../components/states/ForbiddenState.js';
 import { Loading } from '../../components/states/Loading.js';
 import { useDemoQuery } from '../../lib/useDemoQuery.js';
+import { getAuthSession } from '../auth/session/session.js';
 import { DonorDemoProvider, useDonorDemo } from './DonorDemoContext.js';
 
 const ONBOARDING = '/donante/bienvenida';
@@ -50,9 +51,9 @@ function DonorShell() {
         { to: '/donante/historial', label: 'Historial' },
         { to: '/donante/solicitudes', label: 'Mis solicitudes' },
       ]}
-      accountTitle="Cuenta personal"
+      accountTitle={getAuthSession()?.displayName ?? 'Cuenta personal'}
       accountRole="Donante"
-      initials="DP"
+      initials={initialsOf(getAuthSession()?.displayName, 'DP')}
     />
   );
 }
