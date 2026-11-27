@@ -26,7 +26,8 @@ describe('DonorLayout: perfil obligatorio antes de explorar', () => {
     await settle();
     expect(navOf(view)?.querySelectorAll('a')).toHaveLength(4);
     expect(view.querySelector('main h1')?.textContent).toBe('Mis invitaciones');
-    expect(view.textContent).toContain('Perfil completo');
+    // H-11: quien ya tenía el perfil no acaba de completarlo; no hay aviso de éxito.
+    expect(view.textContent).not.toContain('Perfil completo');
   });
 
   it('si no se puede consultar el perfil, el área no se abre y ofrece reintentar', async () => {
