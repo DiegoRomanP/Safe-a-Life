@@ -38,6 +38,8 @@ describe('SA-05 Solicitudes', () => {
     const first = view.querySelector('tbody tr');
     expect(first?.querySelector('a')?.textContent).toBe('SOL-91A2');
     expect(first?.textContent).toContain('Eliminación de datos');
+    // H-23: el mismo nombre que ve el donante («Cambio de correo»).
+    expect(view.querySelector('tbody')?.textContent).toContain('Cambio de correo');
   });
 
   it('ver datos exige motivo y step-up, y muestra solo los campos pedidos', async () => {

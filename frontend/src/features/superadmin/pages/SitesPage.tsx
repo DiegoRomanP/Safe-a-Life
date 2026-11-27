@@ -103,7 +103,7 @@ export function SitesPage() {
   return (
     <>
       <PageHeader
-        title="Sedes autorizadas"
+        title="Sedes"
         description="Gestiona sedes vinculadas a hospitales autorizados."
         actions={<Button onClick={() => refs.hospital.current?.focus()}>Nueva sede</Button>}
       />

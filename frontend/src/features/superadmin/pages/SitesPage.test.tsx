@@ -29,7 +29,7 @@ describe('SA-03 Sedes autorizadas', () => {
   it('lista las sedes con hospital, dirección pública y estado', async () => {
     const view = renderRoute('/superadmin/sedes');
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Sedes autorizadas');
+    expect(view.querySelector('h1')?.textContent).toBe('Sedes');
     expect(rows(view)).toHaveLength(5);
     expect(view.querySelector('tbody')?.textContent).toContain('En revisión');
   });

@@ -187,7 +187,7 @@ export function NeedDetailPage() {
             </div>
             <div>
               <dt className="text-sm font-semibold text-muted">Componente</dt>
-              <dd className="font-semibold text-ink">RBC</dd>
+              <dd className="font-semibold text-ink">Glóbulos rojos (RBC)</dd>
             </div>
             <div>
               <dt className="text-sm font-semibold text-muted">Sede</dt>

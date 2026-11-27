@@ -41,6 +41,7 @@ const fieldLabel = { name: 'nombre', email: 'correo', declaredBloodType: 'grupo 
 /** «Corrección de grupo declarado», «Eliminación de datos». */
 export function requestTitle(request: AdminCorrectionRequest): string {
   if (request.type === 'eliminacion') return 'Eliminación de datos';
+  if (request.requestedFields.length === 1 && request.requestedFields[0] === 'email') return 'Cambio de correo';
   return `Corrección de ${request.requestedFields.map((field) => fieldLabel[field]).join(' y ')}`;
 }
 

@@ -94,14 +94,14 @@ describe('Detalle de invitación', () => {
     await settle();
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Indicaste que no podrás asistir.');
     expect(view.querySelector('[aria-live="polite"] [role]')).toBeNull();
-    expect(view.textContent).toContain('Tu respuesta: No asistiré');
+    expect(view.textContent).toContain('Tu respuesta: No podré asistir');
     // El botón de la respuesta vigente sigue enfocable: no se pierde el foco.
     expect(reject?.getAttribute('aria-disabled')).toBe('true');
     expect(reject?.disabled).toBe(false);
     expect(document.activeElement).toBe(reject);
     click(view.querySelector('a[href="/donante/invitaciones"]'));
     await settle();
-    expect(view.textContent).toContain('No asistiré');
+    expect(view.textContent).toContain('No podré asistir');
   });
 
   it('una invitación inexistente muestra un mensaje neutral', async () => {

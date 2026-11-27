@@ -86,6 +86,8 @@ describe('HOS-03 Detalle de necesidad', () => {
     expect(view.querySelectorAll('table')).toHaveLength(1);
     expect(view.querySelector('table caption')?.textContent).toBe('Donantes compatibles sin invitar, por distancia a la sede');
     expect(view.textContent).toContain('Lotes de invitación');
+    // H-23: el componente se nombra igual en todas las vistas.
+    expect(view.textContent).toContain('Glóbulos rojos (RBC)');
   });
 
   it('cancelar pide confirmación, mueve el foco y vuelve al botón si se desiste', async () => {
