@@ -32,7 +32,8 @@ export function QueryView<T>({ query, loadingMessage, backTo, backLabel, childre
   if (query.status === 'loading') content = <Loading message={loadingMessage} />;
   else if (query.status === 'error')
     content =
-      query.kind === 'sin_permiso' ? <ForbiddenState backTo={backTo} backLabel={backLabel} /> : <ErrorState onRetry={reload} />;
+      // Un 400 al leer significa que la dirección no nombra un recurso válido: se trata como un 404, sin reintento.
+      query.kind === 'sin_permiso' || query.kind === 'validacion' ? <ForbiddenState backTo={backTo} backLabel={backLabel} /> : <ErrorState onRetry={reload} />;
   else content = children(query.data, reload);
 
   return (
