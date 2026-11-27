@@ -20,13 +20,15 @@ export function useFragmentToken(): FragmentToken {
   const location = useLocation();
   const navigate = useNavigate();
   const [value, setValue] = useState<FragmentToken>(() => parse(location.hash));
+  // Otro enlace abierto en la misma pestaña (misma ruta, otro fragmento) reemplaza al anterior.
+  const [readHash, setReadHash] = useState(location.hash);
+  if (location.hash && location.hash !== readHash) {
+    setReadHash(location.hash);
+    setValue(parse(location.hash));
+  }
 
   useEffect(() => {
-    if (!location.hash) return;
-    // Otro enlace abierto en la misma pestaña (misma ruta, otro fragmento) reemplaza al anterior.
-    const next = parse(location.hash);
-    setValue((current) => (current.token === next.token && current.malformed === next.malformed ? current : next));
-    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+    if (location.hash) navigate({ pathname: location.pathname, search: location.search }, { replace: true });
   }, [location.hash, location.pathname, location.search, navigate]);
 
   return value;

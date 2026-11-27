@@ -41,11 +41,16 @@ export function AdminInvitationPage() {
   const [previewFailed, setPreviewFailed] = useState(false);
 
   // GET de vista previa: muestra hospital y plazo reales y nunca consume el token.
-  useEffect(() => {
-    // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  const [checkedToken, setCheckedToken] = useState(token);
+  if (checkedToken !== token) {
+    setCheckedToken(token);
     setStatus(token ? 'valid' : 'invalid');
     setPreview(undefined);
     setPreviewFailed(false);
+  }
+
+  useEffect(() => {
     if (!token) return;
     let live = true;
     fetchAdminInvitationPreview(token).then(
