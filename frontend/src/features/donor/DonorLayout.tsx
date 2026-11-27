@@ -42,6 +42,8 @@ function DonorShell() {
   }
   // Con perfil completo, la pantalla de enfoque ya no aplica: se pasa a Invitaciones (también justo tras guardarlo).
   if (pathname === ONBOARDING) return <Navigate to="/donante/invitaciones" replace state={{ onboarded: lackedProfile }} />;
+  // El perfil recién cargado manda: el displayName de la sesión queda viejo tras el onboarding o una corrección de nombre.
+  const name = query.data.name || getAuthSession()?.displayName;
   return (
     <AppLayout
       navLabel="Cuenta del donante"
@@ -51,9 +53,9 @@ function DonorShell() {
         { to: '/donante/historial', label: 'Historial' },
         { to: '/donante/solicitudes', label: 'Mis solicitudes' },
       ]}
-      accountTitle={getAuthSession()?.displayName ?? 'Cuenta personal'}
+      accountTitle={name || 'Cuenta personal'}
       accountRole="Donante"
-      initials={initialsOf(getAuthSession()?.displayName, 'DP')}
+      initials={initialsOf(name, 'DP')}
     />
   );
 }

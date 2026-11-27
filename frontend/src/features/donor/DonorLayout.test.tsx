@@ -31,13 +31,26 @@ describe('DonorLayout: perfil obligatorio antes de explorar', () => {
   });
 
   // H-17: la cabecera muestra el nombre de la sesión, no un texto fijo.
-  it('la cabecera muestra el nombre de la persona de la sesión', async () => {
-    stubDonorApi();
+  it('sin nombre en el perfil, la cabecera usa el de la sesión', async () => {
+    const api = stubDonorApi();
+    api.profile = { ...api.profile!, name: '' };
     const view = renderRoute('/donante/invitaciones', { ...TEST_DONOR_SESSION, displayName: 'Ana Sintética' });
     await settle();
     const header = view.querySelector('header')?.textContent;
     expect(header).toContain('Ana Sintética');
     expect(header).toContain('AS');
+  });
+
+  // R-3: el nombre de la sesión queda viejo tras el onboarding o una corrección; manda el del perfil cargado.
+  it('la cabecera prefiere el nombre del perfil cargado al de la sesión', async () => {
+    const api = stubDonorApi();
+    api.profile = { ...api.profile!, name: 'Bea Sintética Nueva' };
+    const view = renderRoute('/donante/invitaciones', { ...TEST_DONOR_SESSION, displayName: 'Ana Sintética' });
+    await settle();
+    const header = view.querySelector('header')?.textContent;
+    expect(header).toContain('Bea Sintética Nueva');
+    expect(header).not.toContain('Ana Sintética');
+    expect(header).toContain('BS');
   });
 
   it('si no se puede consultar el perfil, el área no se abre y ofrece reintentar', async () => {
