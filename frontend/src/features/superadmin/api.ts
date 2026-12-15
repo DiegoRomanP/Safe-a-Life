@@ -1,4 +1,5 @@
 import { apiRequest } from '../../lib/api/http.js';
+import { queryCache } from '../../lib/cache/query-cache.js';
 import { ApiError } from '../../lib/demoApi.js';
 import { BLOOD_TYPES } from '../../lib/format.js';
 import { bool, dataOf, listAll as listAllShared, malformed, num, oneOf, rec, str } from '../../lib/api/validate.js';
@@ -122,23 +123,45 @@ const write = (method: 'POST' | 'PATCH', path: string, body?: unknown, headers?:
   call(method, path, { ...(body !== undefined ? { body } : {}), csrfToken: csrfToken(), ...(headers ? { headers } : {}) });
 
 export const fetchTasks = async () => itemsOf(await call('GET', '/superadmin/task-queue'), parseTask);
-export const fetchHospitals = () => listAll('/superadmin/hospitals', parseHospital);
+export const fetchHospitals = () => queryCache.getOrLoad('superadmin:hospitals', () => listAll('/superadmin/hospitals', parseHospital));
 export const fetchMemberships = () => listAll('/superadmin/memberships', parseMembership);
 export const fetchAuditEvents = () => listAll('/superadmin/audit-events', parseAudit);
 export const fetchRequests = () => listAll('/superadmin/correction-requests', parseCorrectionRequest);
-export const fetchConfiguration = async () => parseConfiguration(dataOf(await call('GET', '/superadmin/configuration')));
-export const fetchSites = async (hospitalId: string) =>
-  itemsOf(await call('GET', `/superadmin/hospitals/${encodeURIComponent(hospitalId)}/sites`), parseSite);
+export const fetchConfiguration = () =>
+  queryCache.getOrLoad('superadmin:configuration', async () => parseConfiguration(dataOf(await call('GET', '/superadmin/configuration'))));
+export const fetchSites = (hospitalId: string) =>
+  queryCache.getOrLoad(`superadmin:sites:${hospitalId}`, async () =>
+    itemsOf(await call('GET', `/superadmin/hospitals/${encodeURIComponent(hospitalId)}/sites`), parseSite));
 
-export const createHospitalRequest = async (input: { publicName: string; legalName: string }) =>
-  parseHospital(dataOf(await write('POST', '/superadmin/hospitals', input)));
-export const updateHospitalAuthorization = async (hospitalId: string, isAuthorized: boolean) =>
-  parseHospital(dataOf(await write('PATCH', `/superadmin/hospitals/${encodeURIComponent(hospitalId)}`, { isAuthorized })));
+export const createHospitalRequest = async (input: { publicName: string; legalName: string }) => {
+  try {
+    return parseHospital(dataOf(await write('POST', '/superadmin/hospitals', input)));
+  } finally {
+    queryCache.invalidatePrefix('superadmin:hospitals');
+  }
+};
+export const updateHospitalAuthorization = async (hospitalId: string, isAuthorized: boolean) => {
+  try {
+    return parseHospital(dataOf(await write('PATCH', `/superadmin/hospitals/${encodeURIComponent(hospitalId)}`, { isAuthorized })));
+  } finally {
+    queryCache.invalidatePrefix('superadmin:hospitals');
+  }
+};
 
-export const createSiteRequest = async ({ hospitalId, ...body }: NewSite) =>
-  parseSite(dataOf(await write('POST', `/superadmin/hospitals/${encodeURIComponent(hospitalId)}/sites`, body)));
-export const approveSiteRequest = async (siteId: string) =>
-  parseSite(dataOf(await write('PATCH', `/superadmin/sites/${encodeURIComponent(siteId)}`, { isApproved: true, isActive: true })));
+export const createSiteRequest = async ({ hospitalId, ...body }: NewSite) => {
+  try {
+    return parseSite(dataOf(await write('POST', `/superadmin/hospitals/${encodeURIComponent(hospitalId)}/sites`, body)));
+  } finally {
+    queryCache.invalidatePrefix('superadmin:sites:');
+  }
+};
+export const approveSiteRequest = async (siteId: string) => {
+  try {
+    return parseSite(dataOf(await write('PATCH', `/superadmin/sites/${encodeURIComponent(siteId)}`, { isApproved: true, isActive: true })));
+  } finally {
+    queryCache.invalidatePrefix('superadmin:sites:');
+  }
+};
 
 /** inviteHospitalAdmin responde 202 neutro y no devuelve la membresía: quien llama recarga la lista. */
 export const inviteAdminRequest = async (input: { email: string; hospitalId: string }) => { await write('POST', '/superadmin/hospital-admin-invitations', input); };
@@ -160,8 +183,13 @@ export async function fetchDonorData(requestId: string, grant: AccessGrant): Pro
 export const executeRequestRequest = async (requestId: string, grant: AccessGrant) =>
   parseCorrectionRequest(dataOf(await write('POST', `/superadmin/correction-requests/${encodeURIComponent(requestId)}/executions`, undefined, { 'X-Contextual-Grant': grant.grantId })));
 
-export const setFinalDemoAtRequest = async (finalDemoAt: string) =>
-  parseConfiguration(dataOf(await write('PATCH', '/superadmin/configuration', { finalDemoAt })));
+export const setFinalDemoAtRequest = async (finalDemoAt: string) => {
+  try {
+    return parseConfiguration(dataOf(await write('PATCH', '/superadmin/configuration', { finalDemoAt })));
+  } finally {
+    queryCache.invalidatePrefix('superadmin:configuration');
+  }
+};
 
 // En delivery_failure el taskId es el invitationId (list_superadmin_tasks).
 export const retryInvitationDeliveryRequest = async (invitationId: string) =>

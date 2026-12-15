@@ -2,6 +2,8 @@ import type { Express } from 'express';
 import type { AppConfig } from './config/env.js';
 import { createAuthService } from './modules/identity-institutions/application/auth-service.js';
 import { createInstitutionsService } from './modules/identity-institutions/application/institutions-service.js';
+import { createCachedInstitutionsService } from './modules/identity-institutions/application/cached-institutions-service.js';
+import { createMemoryTtlCache } from './shared/cache/ttl-cache.js';
 import { createInstitutionsRpcGateway } from './modules/identity-institutions/infrastructure/institutions-rpc-gateway.js';
 import { createIdentityGateways } from './modules/identity-institutions/infrastructure/identity-rpc-gateway.js';
 import { registerAuthRoutes } from './modules/identity-institutions/http/auth.router.js';
@@ -73,7 +75,8 @@ export function buildApplication(config: AppConfig, _logger: Logger): Applicatio
   });
   const needs = createNeedsService(needsGateway.repository);
   const institutionsRepository = createInstitutionsRpcGateway(rpc);
-  const institutions = createInstitutionsService(institutionsRepository);
+  const institutionsCache = createMemoryTtlCache({ maxEntries: 256, defaultTtlMs: 30_000 });
+  const institutions = createCachedInstitutionsService(createInstitutionsService(institutionsRepository), institutionsCache, { ttlMs: 30_000 });
   const hmacKeys = deriveHmacKeyring(config.secrets.emailHmac);
   const ipHmac = hmacKeys.ip;
   // Sesión técnica de la API (rol `api_technical`): la usan el webhook firmado y las RPC públicas de tokens de acción, que el
