@@ -1,4 +1,3 @@
-# Contexto de construcción mínimo: el Dockerfile solo necesita los manifiestos, el lockfile, tsconfig.base.json y backend/src.
 **/node_modules
 **/dist
 .git
@@ -7,14 +6,18 @@
 .opencode
 .agents
 .serena
+.plans
+.docs
+.pi
+.atl
+.engram
+odd
 docs
 bruno
 e2e
 scripts
 supabase
-frontend
 apps
-!frontend/package.json
 !apps/mock-api/package.json
 !apps/web/package.json
 backend/.env
@@ -23,6 +26,11 @@ backend/.env.*
 backend/.dev-mailbox
 backend/supabase
 backend/test
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+frontend/coverage
+frontend/test-results
 .env
 .env.*
 coverage

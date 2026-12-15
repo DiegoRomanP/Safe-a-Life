@@ -1,0 +1,85 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: save-a-life-backend:local
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      SUPABASE_URL: ${SUPABASE_URL:-http://127.0.0.1:54321}
+      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-http://127.0.0.1:54321/auth/v1/.well-known/jwks.json}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-sb_publishable_demo_key_not_for_production_use}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-sb_secret_demo_key_not_for_production_use_only}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
+      EDGE_SHARED_SECRET: ${EDGE_SHARED_SECRET:-}
+      CSRF_SECRET: ${CSRF_SECRET:-demo-csrf-secret-value-at-least-32-chars-01}
+      EMAIL_HMAC_SECRET: ${EMAIL_HMAC_SECRET:-demo-email-hmac-secret-at-least-32-chars-02}
+      CURSOR_SECRET: ${CURSOR_SECRET:-demo-cursor-secret-at-least-32-chars-03}
+      OUTBOX_KEYS: ${OUTBOX_KEYS:-k1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      OUTBOX_KEY_CURRENT: ${OUTBOX_KEY_CURRENT:-k1}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://127.0.0.1:8080}
+      EMAIL_FROM: ${EMAIL_FROM:-no-responder@example.test}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}
+      EMAIL_INBOX_ALLOWLIST: ${EMAIL_INBOX_ALLOWLIST:-demo@example.test}
+      API_TECHNICAL_EMAIL: ${API_TECHNICAL_EMAIL:-api.tecnica@example.test}
+      API_TECHNICAL_PASSWORD: ${API_TECHNICAL_PASSWORD:-demo-api-technical-password-1234}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/live').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - save-a-life-net
+
+  worker:
+    image: save-a-life-backend:local
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      SUPABASE_URL: ${SUPABASE_URL:-http://127.0.0.1:54321}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-sb_publishable_demo_key_not_for_production_use}
+      EMAIL_HMAC_SECRET: ${EMAIL_HMAC_SECRET:-demo-email-hmac-secret-at-least-32-chars-02}
+      OUTBOX_KEYS: ${OUTBOX_KEYS:-k1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      OUTBOX_KEY_CURRENT: ${OUTBOX_KEY_CURRENT:-k1}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://127.0.0.1:8080}
+      EMAIL_FROM: ${EMAIL_FROM:-no-responder@example.test}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}
+      EMAIL_INBOX_ALLOWLIST: ${EMAIL_INBOX_ALLOWLIST:-demo@example.test}
+      WORKER_EMAIL: ${WORKER_EMAIL:-worker@example.test}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:-demo-worker-password-12345678}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-10000}
+    networks:
+      - save-a-life-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}
+    image: save-a-life-frontend:local
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - save-a-life-net
+
+networks:
+  save-a-life-net:
+    driver: bridge
