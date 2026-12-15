@@ -48,6 +48,19 @@ function stubInvitation(claimStatus = 201, previewStatus = 200): Call[] {
 describe('Invitación de administrador de hospital', () => {
   afterEach(() => clearAuthSession());
 
+  // H-10: un enlace nuevo en la misma pestaña vuelve a comprobarse desde cero.
+  it('al cambiar el token del fragmento reinicia el estado y vuelve a pedir la vista previa', async () => {
+    stubInvitation(201, 410);
+    const { view, router } = mount(`/invitacion-administrador#${TOKEN}`);
+    await settle();
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    stubInvitation(201, 200);
+    await router.navigate(`/invitacion-administrador#${'tok_otro_sintetico_'.padEnd(45, 'y')}`);
+    await settle();
+    expect(view.textContent).toContain('Hospital Sintético Norte');
+    expect(view.querySelector('input[type="password"]')).not.toBeNull();
+  });
+
   it('abrir el enlace muestra la vista previa real con un GET, sin crear nada y sin pintar el token', async () => {
     const calls = stubInvitation();
     const view = renderRoute(`/invitacion-administrador#${TOKEN}`);
@@ -61,11 +74,13 @@ describe('Invitación de administrador de hospital', () => {
     expect(view.innerHTML).not.toContain(TOKEN);
   });
 
-  it.each([[410, 'Enlace vencido'], [404, 'Enlace no disponible']])('un %i en la vista previa muestra «%s»', async (status, title) => {
+  it.each([[410, 'Enlace usado o vencido'], [404, 'Enlace no disponible']])('un %i en la vista previa muestra «%s»', async (status, title) => {
     stubInvitation(201, status);
     const view = renderRoute(`/invitacion-administrador#${TOKEN}`);
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe(title);
+    // H-08: un 410 puede ser una invitación ya aceptada; se ofrece ingresar.
+    if (status === 410) expect(view.textContent).toContain('Si ya la aceptaste');
   });
 
   it('crear la contraseña valida, reclama con POST, guarda la sesión aal 1 y lleva a MFA', async () => {

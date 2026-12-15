@@ -505,7 +505,7 @@ Reglas de entrega que soportan el mismo recorrido:
 | RF-EML-01 | El worker debera realizar un intento inicial y hasta cinco reintentos, seis llamadas maximas, con timeout de 10 s y backoff de 1, 2, 5, 10 y 20 minutos con jitter uniforme de ±20 % (ADR-005, AP-08), sin intentar en o despues del vencimiento. | M | Proveedor falso y reloj controlado. |
 | RF-EML-02 | Red, timeout, `408`, `429` y `5xx` seran transitorios; otros `4xx` seran permanentes. Un resultado incierto se reconciliara durante 5 minutos con la misma clave idempotente antes de reintentar. | M | Casos por categoria sin segundo envio logico. |
 | RF-EML-03 | El webhook debera validar firma sobre cuerpo crudo y una antiguedad maxima de 5 minutos, deduplicar por ID y aceptar unicamente transiciones que no hagan retroceder el estado. | M | Firma alterada, evento antiguo, replay y desorden. |
-| RF-EML-04 | El worker debera comprobar la allowlist de inboxes de prueba inmediatamente antes de llamar a Resend. | M | Destinatario permitido y externo bloqueado. |
+| RF-EML-04 | El worker debera comprobar la allowlist de inboxes de prueba inmediatamente antes de llamar a Resend. Modo demo `*` (decision de la persona usuaria, 2026-11-27): `EMAIL_INBOX_ALLOWLIST='*'` como unica entrada desactiva el filtro; la variable vacia sigue sin enviar nada y `*` mezclado con correos se rechaza. Riesgos: cuota de Resend Free de 100 correos/dia, correos a terceros reales y aviso de prototipo academico. | M | Destinatario permitido y externo bloqueado; con `*` se envia, vacia no envia, mezcla rechazada. |
 
 ##### HOS-OBJ-05: Consultar entregas y respuestas permitidas
 

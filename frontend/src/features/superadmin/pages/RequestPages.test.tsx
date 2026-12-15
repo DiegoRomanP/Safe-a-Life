@@ -6,7 +6,7 @@ import { registerSuperadminApi } from '../../../test/superadminApi.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 
 setupRender();
-registerSuperadminApi();
+const api = registerSuperadminApi();
 
 const CORRECTION = '7f21a8b3-4e5f-4a71-9c23-3d4e5f6a7b84';
 const DELETION = '91a2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c01';
@@ -38,6 +38,8 @@ describe('SA-05 Solicitudes', () => {
     const first = view.querySelector('tbody tr');
     expect(first?.querySelector('a')?.textContent).toBe('SOL-91A2');
     expect(first?.textContent).toContain('Eliminación de datos');
+    // H-23: el mismo nombre que ve el donante («Cambio de correo»).
+    expect(view.querySelector('tbody')?.textContent).toContain('Cambio de correo');
   });
 
   it('ver datos exige motivo y step-up, y muestra solo los campos pedidos', async () => {
@@ -75,6 +77,37 @@ describe('SA-05 Solicitudes', () => {
     await stepUp(view);
     expect(live(view)).toContain('SOL-7F21 ejecutada');
     expect(view.querySelector('h1')?.parentElement?.textContent).toContain('Completada');
+  });
+
+  // H-15: si la ejecución sigue en curso, el aviso no dice «completada».
+  it('una ejecución que sigue en curso no se anuncia como completada', async () => {
+    api().executionStatus = 'en_ejecucion';
+    const view = renderRoute(`/superadmin/solicitudes/${CORRECTION}`);
+    await settle();
+    await press(choice(view, 'aprobada'));
+    type(control(view, 'Motivo de la decisión'), 'Corrección documentada.');
+    await press(button(view, 'Registrar decisión'));
+    type(control(view, 'Motivo de la ejecución'), 'Aplicar la corrección aprobada.');
+    await press(button(view, 'Ejecutar solicitud'));
+    await stepUp(view);
+    expect(live(view)).not.toContain('quedó completada');
+    expect(live(view)).toContain('en curso');
+    expect(view.querySelector('h1')?.parentElement?.textContent).toContain('En ejecución');
+  });
+
+  // R-1: la RPC puede responder 200 con la solicitud «fallida»: se avisa como error, no como éxito ni «en ejecución».
+  it('una ejecución que termina fallida se anuncia como error', async () => {
+    api().executionStatus = 'fallida';
+    const view = renderRoute(`/superadmin/solicitudes/${CORRECTION}`);
+    await settle();
+    await press(choice(view, 'aprobada'));
+    type(control(view, 'Motivo de la decisión'), 'Corrección documentada.');
+    await press(button(view, 'Registrar decisión'));
+    type(control(view, 'Motivo de la ejecución'), 'Aplicar la corrección aprobada.');
+    await press(button(view, 'Ejecutar solicitud'));
+    await stepUp(view);
+    expect(live(view)).not.toContain('Acción completada');
+    expect(view.querySelector('main [role="alert"]')?.textContent).toContain('SOL-7F21 no se pudo ejecutar');
   });
 
   it('enviar el formulario sin elegir decisión no aprueba (Enter en el motivo)', async () => {
@@ -128,7 +161,7 @@ describe('SA-05 Solicitudes', () => {
     expect(view.querySelector('main')?.textContent).not.toContain('SOL-91A2');
     await press(view.querySelector('nav a[href="/superadmin/auditoria"]'));
     const first = view.querySelector('tbody tr');
-    expect(first?.textContent).toContain('solicitud.rechazada');
+    expect(first?.textContent).toContain('Solicitud · rechazada');
     expect(first?.textContent).toContain('Falta confirmar la identidad.');
   });
 });

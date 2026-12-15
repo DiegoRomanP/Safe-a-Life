@@ -21,7 +21,7 @@ describe('TokenStatusView', () => {
 
   it.each([
     ['used', 'Enlace ya utilizado', 'Usada', '/ingresar'],
-    ['expired', 'Enlace vencido', 'Vencida', '/'],
+    ['expired', 'Enlace usado o vencido', 'No vigente', '/'],
     ['invalid', 'Enlace no disponible', 'No disponible', '/'],
   ] as const)('estado %s: título, etiqueta y salida', (status, title, badge, href) => {
     const container = view(status);

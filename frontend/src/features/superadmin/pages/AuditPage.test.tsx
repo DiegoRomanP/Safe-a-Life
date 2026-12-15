@@ -35,6 +35,17 @@ describe('SA-07 Auditoría', () => {
     expect(view.querySelector('tbody')?.textContent).not.toMatch(/@|example\.test/);
   });
 
+  // H-19: lo más reciente primero (aunque el backend entregue en orden ascendente) y eventos legibles.
+  it('ordena del más reciente al más antiguo y muestra el evento legible', async () => {
+    api().auditEvents.reverse();
+    const view = renderRoute('/superadmin/auditoria');
+    await settle();
+    const first = view.querySelector('tbody tr');
+    expect(first?.textContent).toContain('24 sep 2026, 11:12 · Lima, UTC−5');
+    expect(first?.textContent).toContain('Solicitud · consultada');
+    expect(first?.textContent).not.toContain('solicitud.consultada');
+  });
+
   it('filtra por resultado, anuncia el total y limpia los filtros', async () => {
     const view = renderRoute('/superadmin/auditoria');
     await settle();
@@ -52,7 +63,7 @@ describe('SA-07 Auditoría', () => {
     await press([...view.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Aprobar')) ?? null);
     await press(view.querySelector('nav a[href="/superadmin/auditoria"]'));
     const first = view.querySelector('tbody tr');
-    expect(first?.textContent).toContain('sede.aprobada');
+    expect(first?.textContent).toContain('Sede · aprobada');
     expect(first?.textContent).toContain('SED-B4D2');
     expect(first?.textContent).not.toContain('Villa El Salvador');
   });

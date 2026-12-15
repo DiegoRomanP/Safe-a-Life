@@ -1,8 +1,10 @@
-import { AppLayout } from '../../components/layout/AppLayout.js';
+import { AppLayout, initialsOf } from '../../components/layout/AppLayout.js';
+import { getAuthSession } from '../auth/session/session.js';
 import { HospitalProvider } from './HospitalContext.js';
 
 // Área del hospital: navegación de Penpot sobre los datos del backend real.
 export function HospitalLayout() {
+  const session = getAuthSession();
   return (
     <HospitalProvider>
       <AppLayout
@@ -12,9 +14,9 @@ export function HospitalLayout() {
           { to: '/hospital/necesidades', label: 'Necesidades' },
           { to: '/hospital/altas', label: 'Altas asistidas' },
         ]}
-        accountTitle="Cuenta del hospital"
-        accountRole="Hospital"
-        initials="HA"
+        accountTitle={session?.hospitalName ?? 'Cuenta del hospital'}
+        accountRole={session?.displayName ?? 'Hospital'}
+        initials={initialsOf(session?.displayName, 'HA')}
       />
     </HospitalProvider>
   );

@@ -5,7 +5,7 @@ import { registerSuperadminApi } from '../../../test/superadminApi.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 
 setupRender();
-registerSuperadminApi();
+const api = registerSuperadminApi();
 
 const button = (view: HTMLElement, text: string) =>
   [...view.querySelectorAll('button')].find((item) => item.textContent?.startsWith(text)) ?? null;
@@ -26,6 +26,16 @@ describe('SA-02 Hospitales autorizados', () => {
     expect(first?.textContent).toContain('1 sep 2026, 08:30 · Lima, UTC−5');
     const stats = [...view.querySelectorAll('section[aria-labelledby="resumen-institucional"] .grid > div')].map((card) => card.textContent);
     expect(stats).toEqual(['3Hospitales autorizados', '4Sedes activas', '2Administradores activos']);
+  });
+
+  // H-04: una sede recién creada está activa pero en revisión; no cuenta como activa.
+  it('no cuenta como activas las sedes en revisión', async () => {
+    const pending = api().sites.find((site) => !site.isApproved);
+    if (pending) pending.isActive = true;
+    const view = renderRoute('/superadmin/hospitales');
+    await settle();
+    const stats = [...view.querySelectorAll('section[aria-labelledby="resumen-institucional"] .grid > div')].map((card) => card.textContent);
+    expect(stats[1]).toBe('4Sedes activas');
   });
 
   it('autorizar pide step-up, enfoca el código y, al verificar, aplica el cambio y lo anuncia', async () => {

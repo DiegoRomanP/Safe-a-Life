@@ -10,7 +10,7 @@ import {
   type TokenStatusCopy,
 } from '../components/TokenStatusView.js';
 import { apiRequest } from '../../../lib/api/http.js';
-import { tokenStatusFor } from '../tokenStatus.js';
+import { tokenStatusFor, useLinkPreview } from '../tokenStatus.js';
 import { useFragmentToken } from '../useFragmentToken.js';
 
 // El enlace vencido se renueva desde la cuenta, no con el hospital.
@@ -19,18 +19,23 @@ const changeCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    badge: 'Vencido',
     detail: 'Crea una nueva solicitud de cambio de correo desde tu cuenta.',
   },
 };
 
 // Confirmar cambio de correo (`/cambiar-correo#token`), enlace que llega al
 // correo nuevo. El botón ejecuta verifyEmailChange; el estado del enlace se
-// conoce al confirmar.
-// shortcut: sin GET de vista previa (getEmailChangePreview); añadirlo si se quiere mostrar el plazo.
+// comprueba al abrir con getEmailChangePreview y, de nuevo, al confirmar.
 export function ConfirmEmailChangePage() {
   const { token } = useFragmentToken();
   const [status, setStatus] = useState<TokenStatus>(token ? 'valid' : 'invalid');
+  // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  const [checkedToken, setCheckedToken] = useState(token);
+  if (checkedToken !== token) {
+    setCheckedToken(token);
+    setStatus(token ? 'valid' : 'invalid');
+  }
+  useLinkPreview(token ? `/donor-email-change-actions/${encodeURIComponent(token)}` : null, setStatus);
 
   async function confirm(): Promise<boolean> {
     if (!token) return false;

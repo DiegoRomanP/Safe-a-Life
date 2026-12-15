@@ -9,7 +9,7 @@ import { LinkButton } from '../../../components/ui/LinkButton.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { useDemoQuery } from '../../../lib/useDemoQuery.js';
 import { useDonorDemo } from '../DonorDemoContext.js';
-import { responseLabel, urgencyLabel } from '../labels.js';
+import { responseLabel, urgencyLabel, validityLabel } from '../labels.js';
 import type { DonorInvitation } from '../types.js';
 
 // DON-03 Mis invitaciones (Penpot «+»). Datos de listOwnInvitations.
@@ -74,11 +74,15 @@ function InvitationList({ invitations }: { invitations: DonorInvitation[] }) {
                     <Badge tone={urgency.tone} className="self-start">
                       {`${urgency.label} · informativa`}
                     </Badge>
-                    <Badge tone={response.tone} className="self-start">
-                      {response.label}
-                    </Badge>
+                    <div className="flex flex-wrap gap-2 self-start">
+                      {item.validity !== 'activa' && <Badge tone={validityLabel[item.validity].tone}>{validityLabel[item.validity].label}</Badge>}
+                      <Badge tone={response.tone}>{response.label}</Badge>
+                    </div>
                     <div className="flex flex-col gap-4 md:items-end">
-                      <p className="text-sm text-ink">{formatDateTime(item.expiresAt)}</p>
+                      <p className="text-sm text-ink">
+                        <span className="text-muted">Plazo: </span>
+                        {formatDateTime(item.expiresAt)}
+                      </p>
                       <LinkButton to={`/donante/invitaciones/${item.invitationId}`} variant="secondary">
                         Ver invitación<span className="sr-only"> de {item.hospitalName}</span>
                       </LinkButton>

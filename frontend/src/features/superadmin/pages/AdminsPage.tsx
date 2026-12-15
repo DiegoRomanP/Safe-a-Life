@@ -88,8 +88,8 @@ export function AdminsPage() {
         description="Cada administrador pertenece exactamente a un hospital activo."
         actions={<Button onClick={() => emailRef.current?.focus()}>Invitar administrador</Button>}
       />
-      <Alert tone="warning" title="AAL2 obligatorio">
-        Invitar administradores o cambiar membresías requiere autenticación reforzada reciente.
+      <Alert tone="warning" title="Verificación reforzada">
+        Para invitar administradores o revocar membresías te pediremos un código de tu autenticador.
       </Alert>
       {stepUpPanel}
       <ActionError />
@@ -189,7 +189,12 @@ export function AdminsPage() {
                 />
               )}
             </Field>
-            <Field label="Hospital" hint="Solo hospitales autorizados." error={inviteErrors.hospital} required>
+            <Field
+              label="Hospital"
+              hint={authorized.length ? 'Solo hospitales autorizados.' : 'Ningún hospital está autorizado: pulsa «Autorizar» en «Hospitales» primero.'}
+              error={inviteErrors.hospital}
+              required
+            >
               {(control) => (
                 <Select
                   {...control}
@@ -209,7 +214,7 @@ export function AdminsPage() {
       </Card>
 
       <Alert tone="info" title="Membresía protegida">
-        El hospital se deriva de la identidad validada; nunca de parámetros enviados por el cliente.
+        Cada administrador queda vinculado solo al hospital que elijas al invitarlo; desde su cuenta no puede cambiarlo.
       </Alert>
     </>
   );

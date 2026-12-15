@@ -34,7 +34,9 @@ export function HospitalsPage() {
   const publicRef = useRef<HTMLInputElement>(null);
   const legalRef = useRef<HTMLInputElement>(null);
 
-  const activeSites = (hospitalId: string) => sites.filter((s) => s.hospitalId === hospitalId && s.isActive).length;
+  // Una sede en revisión puede venir con isActive: solo cuenta la aprobada y activa.
+  const isLive = (site: (typeof sites)[number]) => site.isApproved && site.isActive;
+  const activeSites = (hospitalId: string) => sites.filter((s) => s.hospitalId === hospitalId && isLive(s)).length;
   const admins = (hospitalId: string) =>
     memberships.filter((m) => m.hospitalId === hospitalId && m.status === 'activa').length;
 
@@ -126,7 +128,7 @@ export function HospitalsPage() {
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           <StatCard value={hospitals.filter((h) => h.isAuthorized).length} label="Hospitales autorizados" accent="petrol" />
-          <StatCard value={sites.filter((s) => s.isActive).length} label="Sedes activas" accent="success" />
+          <StatCard value={sites.filter(isLive).length} label="Sedes activas" accent="success" />
           <StatCard value={memberships.filter((m) => m.status === 'activa').length} label="Administradores activos" accent="petrol" />
         </div>
       </section>

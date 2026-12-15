@@ -63,6 +63,15 @@ describe('AppLayout', () => {
     expect(view.querySelector('header')?.textContent).toContain('Cuenta personal');
   });
 
+  // H-25: a 375 px «Cerrar sesión» le quitaba sitio a las pestañas; en móvil va en la cabecera y en lg en el rail.
+  it('en móvil «Cerrar sesión» está en la cabecera y no en la fila de pestañas', () => {
+    const { view } = mount('/area/uno');
+    const inHeader = [...view.querySelectorAll('header button')].find((b) => b.textContent === 'Cerrar sesión');
+    const inRail = [...view.querySelectorAll('aside button')].find((b) => b.textContent === 'Cerrar sesión');
+    expect(inHeader?.closest('.lg\\:hidden')).not.toBeNull();
+    expect(inRail?.closest('.hidden.lg\\:flex')).not.toBeNull();
+  });
+
   it('«Cerrar sesión» borra la sesión en el servidor (DELETE con CSRF) y en memoria, y vuelve a /ingresar', async () => {
     const requests: Array<{ url: string; init?: RequestInit }> = [];
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {

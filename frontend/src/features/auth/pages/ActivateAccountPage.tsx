@@ -8,16 +8,24 @@ import { PasswordClaimForm } from '../components/PasswordClaimForm.js';
 import { AuthCard, AuthShell } from '../components/AuthShell.js';
 import { DevStatusPicker } from '../components/DevStatusPicker.js';
 import { TokenStatusView, type TokenStatus } from '../components/TokenStatusView.js';
+import { useLinkPreview } from '../tokenStatus.js';
 import { useFragmentToken } from '../useFragmentToken.js';
 
 // AUTH-03 Reclamar cuenta asistida (`/activar-cuenta#token`, contenido de
 // Penpot «SaL» con estilo «+»). Abrir la vista nunca consume el token; el estado
-// del enlace se conoce al reclamar (claimAssistedRegistration).
-// shortcut: sin GET de vista previa (getAssistedActivationPreview); añadirlo si se quiere mostrar hospital y plazo.
+// del enlace se comprueba al abrir (getAssistedActivationPreview) y al reclamar (claimAssistedRegistration).
 export function ActivateAccountPage() {
   const { token } = useFragmentToken();
   const [status, setStatus] = useState<TokenStatus>(token ? 'valid' : 'invalid');
+  useLinkPreview(token ? `/assisted-activation-actions/${encodeURIComponent(token)}` : null, setStatus);
   const [step, setStep] = useState<'preview' | 'password'>('preview');
+  // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  const [checkedToken, setCheckedToken] = useState(token);
+  if (checkedToken !== token) {
+    setCheckedToken(token);
+    setStatus(token ? 'valid' : 'invalid');
+    setStep('preview');
+  }
 
   return (
     <AuthShell

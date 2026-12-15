@@ -24,7 +24,7 @@ const adminCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'Usada' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'Pide a la administración central una nueva invitación para continuar.',
+    detail: 'Si ya la aceptaste, ingresa con tu cuenta. Si no, pide a la administración central una nueva invitación.',
   },
 };
 
@@ -41,6 +41,15 @@ export function AdminInvitationPage() {
   const [previewFailed, setPreviewFailed] = useState(false);
 
   // GET de vista previa: muestra hospital y plazo reales y nunca consume el token.
+  // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
+  const [checkedToken, setCheckedToken] = useState(token);
+  if (checkedToken !== token) {
+    setCheckedToken(token);
+    setStatus(token ? 'valid' : 'invalid');
+    setPreview(undefined);
+    setPreviewFailed(false);
+  }
+
   useEffect(() => {
     if (!token) return;
     let live = true;

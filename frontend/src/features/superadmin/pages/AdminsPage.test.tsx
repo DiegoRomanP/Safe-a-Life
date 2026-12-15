@@ -30,6 +30,15 @@ async function stepUp(view: HTMLElement) {
 }
 
 describe('SA-04 Administradores y membresías', () => {
+  // H-06: sin jerga técnica y sin avisos que contradigan el selector de hospital.
+  it('explica la verificación sin jerga y no contradice el selector de hospital', async () => {
+    const view = renderRoute('/superadmin/administradores');
+    await settle();
+    expect(view.textContent).not.toContain('AAL2');
+    expect(view.textContent).not.toContain('nunca de parámetros enviados por el cliente');
+    expect(view.textContent).toContain('código de tu autenticador');
+  });
+
   it('muestra solo pista de correo, hospital y estado', async () => {
     const view = renderRoute('/superadmin/administradores');
     await settle();

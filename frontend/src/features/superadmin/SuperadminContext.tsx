@@ -69,7 +69,8 @@ type Superadmin = Data & {
   donorDataFor: (requestId: string) => ContextualDonorData | null;
   decideRequest: (requestId: string, decision: 'aprobada' | 'rechazada', reason: string) => Promise<boolean>;
   // Grant de ejecución (action execute) y ejecución de la solicitud aprobada, en ese orden.
-  executeRequest: (requestId: string, allowedFields: GrantField[], reason: string) => Promise<boolean>;
+  // Devuelve la solicitud tal como quedó (puede seguir «en_ejecucion»), o null si falló.
+  executeRequest: (requestId: string, allowedFields: GrantField[], reason: string) => Promise<AdminCorrectionRequest | null>;
   setFinalDemoAt: (iso: string) => Promise<boolean>;
   // Reintento manual de una entrega fallida (step-up ≤ 5 min); el taskId de la tarea es el invitationId.
   retryDelivery: (invitationId: string) => Promise<boolean>;
@@ -223,7 +224,7 @@ export function SuperadminProvider({ children, now = () => Date.now() }: { child
           return updated;
         }),
       executeRequest: (requestId, allowedFields, reason) =>
-        ok(async () => {
+        act(async () => {
           const grant = await createAccessGrant(requestId, 'execute', allowedFields, reason);
           const updated = await executeRequestRequest(requestId, grant);
           clearTimeout(purgeTimers.current.get(requestId));

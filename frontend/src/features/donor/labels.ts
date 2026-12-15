@@ -12,7 +12,13 @@ export const urgencyLabel: Record<DonorInvitation['urgency'], { label: string; t
 export const responseLabel: Record<InvitationResponse, { label: string; tone: Tone }> = {
   sin_respuesta: { label: 'Sin respuesta', tone: 'neutral' },
   confirmada: { label: 'Intención confirmada', tone: 'success' },
-  rechazada: { label: 'No asistiré', tone: 'info' },
+  rechazada: { label: 'No podré asistir', tone: 'info' },
+};
+
+// Solo se muestra cuando la invitación ya no está vigente; «activa» no lleva insignia.
+export const validityLabel: Record<Exclude<DonorInvitation['validity'], 'activa'>, { label: string; tone: Tone }> = {
+  invalidada: { label: 'Anulada', tone: 'neutral' },
+  vencida: { label: 'Vencida', tone: 'neutral' },
 };
 
 export const historyLabel: Record<'confirmada' | 'rechazada', string> = {

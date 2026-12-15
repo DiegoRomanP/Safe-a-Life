@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { AppLayout } from '../../components/layout/AppLayout.js';
+import { AppLayout, initialsOf } from '../../components/layout/AppLayout.js';
 import { FocusLayout } from '../../components/layout/FocusLayout.js';
 import { ErrorState } from '../../components/states/ErrorState.js';
 import { ForbiddenState } from '../../components/states/ForbiddenState.js';
 import { Loading } from '../../components/states/Loading.js';
 import { useDemoQuery } from '../../lib/useDemoQuery.js';
+import { getAuthSession } from '../auth/session/session.js';
 import { DonorDemoProvider, useDonorDemo } from './DonorDemoContext.js';
 
 const ONBOARDING = '/donante/bienvenida';
@@ -25,6 +27,9 @@ function DonorShell() {
   const { scenario, getProfile } = useDonorDemo();
   const query = useDemoQuery(getProfile, scenario);
   const { pathname } = useLocation();
+  // Solo quien vio la cuenta sin perfil en esta visita acaba de completarlo (y merece el aviso de éxito).
+  const [lackedProfile, setLackedProfile] = useState(false);
+  if (query.status === 'ready' && query.data === null && !lackedProfile) setLackedProfile(true);
 
   if (query.status === 'loading') return <Loading message="Cargando tu cuenta…" />;
   if (query.status === 'error') {
@@ -36,7 +41,9 @@ function DonorShell() {
     return pathname === ONBOARDING ? <FocusLayout /> : <Navigate to={ONBOARDING} replace />;
   }
   // Con perfil completo, la pantalla de enfoque ya no aplica: se pasa a Invitaciones (también justo tras guardarlo).
-  if (pathname === ONBOARDING) return <Navigate to="/donante/invitaciones" replace state={{ onboarded: true }} />;
+  if (pathname === ONBOARDING) return <Navigate to="/donante/invitaciones" replace state={{ onboarded: lackedProfile }} />;
+  // El perfil recién cargado manda: el displayName de la sesión queda viejo tras el onboarding o una corrección de nombre.
+  const name = query.data.name || getAuthSession()?.displayName;
   return (
     <AppLayout
       navLabel="Cuenta del donante"
@@ -46,9 +53,9 @@ function DonorShell() {
         { to: '/donante/historial', label: 'Historial' },
         { to: '/donante/solicitudes', label: 'Mis solicitudes' },
       ]}
-      accountTitle="Cuenta personal"
+      accountTitle={name || 'Cuenta personal'}
       accountRole="Donante"
-      initials="DP"
+      initials={initialsOf(name, 'DP')}
     />
   );
 }

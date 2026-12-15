@@ -268,6 +268,19 @@ otro driver ahora; su presencia no prueba que el scaffold legacy sea seguro.
    pgTAP fija ahora siete DEFINER de `postgres`: estas tres, `user_email`,
    `user_id_by_email`, `worker_delete_inert_user` y `worker_revoke_sessions`.
 
+   Enmienda del 2026-11-27 (H-16 de
+   [la revisión integral del frontend](../plans/2026-11-27-revision-integral-frontend.md),
+   decisión de la persona usuaria). Se añade una octava DEFINER propiedad de `postgres`:
+   `app.own_email()`. No recibe argumentos, tiene `search_path` vacío y es `stable`.
+   Devuelve solo el correo de `auth.users` para `auth.uid()`. Es la **única** de
+   la lista que ejecuta `authenticated`: así las RPC INVOKER `api.get_own_donor_profile`
+   y `api.complete_own_onboarding` siguen siendo INVOKER, pero devuelven el correo
+   vigente y no el del claim del JWT, que queda viejo tras confirmar un cambio de
+   correo. `anon`, `public` y `service_role` no tienen `EXECUTE`, y al no recibir
+   argumentos no puede leer el correo de otra cuenta. Migración
+   `20261127010000_own_email_helper.sql`; la prueba pgTAP fija ahora ocho DEFINER
+   de `postgres`. No hay ningún uso nuevo de `service_role` y ADR-006 no cambia.
+
    Ampliado en F5 (2026-10-13): las DEFINER de donantes y altas asistidas son de
    `app_privileged`, no llaman a `auth.uid()` y siguen la regla de F2b: toda RPC
    que recibe un hash de token o un id de usuario solo la ejecuta la sesión

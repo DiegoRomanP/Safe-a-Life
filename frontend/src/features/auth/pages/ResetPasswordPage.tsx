@@ -27,8 +27,7 @@ const resetCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    badge: 'Vencido',
-    detail: 'Solicita un nuevo enlace de recuperación para continuar.',
+    detail: 'Solicita un nuevo enlace de recuperación para continuar. Si ya cambiaste tu contraseña, ingresa con ella.',
   },
 };
 

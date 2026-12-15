@@ -71,6 +71,19 @@ describe('DON-05 Nueva solicitud', () => {
     expect(first?.textContent).toContain('Pendiente');
   });
 
+  // H-14 (texto): el único 409 de createOwnCorrectionRequest es «ya hay una solicitud abierta de ese tipo».
+  it('un 409 explica que ya hay una solicitud abierta de este tipo, no un conflicto concurrente', async () => {
+    stubDonorApi().writeStatus = 409;
+    const view = renderRoute('/donante/solicitudes/nueva');
+    await settle();
+    type(control(view, 'Nombre nuevo'), 'Persona Demo');
+    submit(view);
+    await settle();
+    expect(view.textContent).toContain('Ya tienes una solicitud abierta de este tipo');
+    expect(view.textContent).not.toContain('Conflicto concurrente');
+    expect(view.querySelector('[role="alert"] a')?.getAttribute('href')).toBe('/donante/solicitudes');
+  });
+
   it('un tipo desconocido en el estado de navegación vuelve a la corrección', async () => {
     const router = createMemoryRouter(routes, {
       initialEntries: [{ pathname: '/donante/solicitudes/nueva', state: { kind: 'otro' } }],

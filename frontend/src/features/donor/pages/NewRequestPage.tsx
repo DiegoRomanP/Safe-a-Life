@@ -118,6 +118,7 @@ export function NewRequestPage() {
                   onChange={() => {
                     setKind(option.value);
                     setErrors({});
+                    save.reset();
                   }}
                   className="mt-1 size-4 accent-petrol"
                 />
@@ -190,7 +191,15 @@ export function NewRequestPage() {
             </div>
           )}
 
-          <SaveErrorNotice error={save.error} validationDetail="El servidor rechazó los datos de tu solicitud." onReview={review} />
+          {/* El único 409 de createOwnCorrectionRequest: ya hay una solicitud abierta del mismo tipo. */}
+          {save.error === 'conflicto' ? (
+            <Alert tone="danger" title="Ya tienes una solicitud abierta de este tipo">
+              No se envió una nueva. Espera a que se resuelva la que tienes abierta; puedes seguirla en{' '}
+              <Link to="/donante/solicitudes" className="font-semibold text-petrol underline underline-offset-4">Mis solicitudes</Link>.
+            </Alert>
+          ) : (
+            <SaveErrorNotice error={save.error} validationDetail="El servidor rechazó los datos de tu solicitud." onReview={review} />
+          )}
           <div className="flex flex-wrap items-center gap-4">
             <Button
               ref={submitRef}

@@ -9,6 +9,7 @@ import { ForbiddenState } from './ForbiddenState.js';
 import { SaveErrorNotice } from './SaveErrorNotice.js';
 import { EmptyState } from './EmptyState.js';
 import { Loading } from './Loading.js';
+import { QueryView } from './QueryView.js';
 import { SuccessNotice } from './SuccessNotice.js';
 
 setupRender();
@@ -103,5 +104,21 @@ describe('SaveErrorNotice', () => {
   ] as const)('%s dice que nada cambió', (error, text) => {
     const view = render(<SaveErrorNotice error={error} onReview={() => {}} />);
     expect(view.querySelector('[role="alert"]')?.textContent).toContain(text);
+  });
+});
+
+describe('QueryView', () => {
+  // H-20: un 400 al leer (p. ej. un id que no es UUID en la URL) no es un fallo de conexión.
+  it('una lectura rechazada por validación se muestra como recurso no disponible, no como error de conexión', () => {
+    const view = render(
+      <MemoryRouter>
+        <QueryView query={{ status: 'error', kind: 'validacion', retry: () => {}, refreshing: false }} loadingMessage="Cargando…" backTo="/hospital/necesidades" backLabel="Ir a necesidades">
+          {() => null}
+        </QueryView>
+      </MemoryRouter>,
+    );
+    expect(view.textContent).not.toContain('Error de conexión');
+    expect(view.textContent).toContain('No pudimos abrir este recurso');
+    expect(view.querySelector('a')?.getAttribute('href')).toBe('/hospital/necesidades');
   });
 });

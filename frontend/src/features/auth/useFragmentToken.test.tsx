@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { RouterProvider, createMemoryRouter, useLocation } from 'react-router-dom';
+import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, setupRender } from '../../test/render.js';
 import { useFragmentToken } from './useFragmentToken.js';
@@ -26,6 +27,15 @@ function mount(url: string) {
 }
 
 describe('useFragmentToken', () => {
+  // H-10: abrir otro enlace en la misma pestaña (mismo path, otro #) cambia el token.
+  it('un fragmento nuevo en la misma ruta reemplaza el token anterior', async () => {
+    const { output, router } = mount(`/activar-cuenta#${TOKEN}`);
+    const other = 'tok_otro_sintetico_'.padEnd(45, 'y');
+    await act(() => router.navigate(`/activar-cuenta#${other}`));
+    expect(output?.dataset.token).toBe(other);
+    expect(router.state.location.hash).toBe('');
+  });
+
   it('lee el token del fragmento y lo borra de la dirección', () => {
     const { output, router } = mount(`/activar-cuenta#${TOKEN}`);
     expect(output?.dataset.token).toBe(TOKEN);

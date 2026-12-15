@@ -32,6 +32,8 @@ export type SuperadminApiStub = {
   readStatus: number | null;
   /** Si no es null, las escrituras responden con ese estado (p. ej. 409). */
   writeStatus: number | null;
+  /** Estado con que responde la ejecución: «completada», «en_ejecucion» si el proceso sigue o «fallida». */
+  executionStatus: 'completada' | 'en_ejecucion' | 'fallida';
 };
 
 const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -65,6 +67,7 @@ export function stubSuperadminApi(): SuperadminApiStub {
     stepUpUntil: 0,
     readStatus: null,
     writeStatus: null,
+    executionStatus: 'completada',
   };
   const grants = new Map<string, { requestId: string; action: string }>();
   const audit = (event: string, resourceCode: string, reason?: string) =>
@@ -187,7 +190,7 @@ export function stubSuperadminApi(): SuperadminApiStub {
       const target = stub.requests.find((item) => item.requestId === execution[1]);
       if (!grant || grant.action !== 'execute' || !target) return error(404, 'NOT_FOUND');
       if (target.status !== 'aprobada') return error(409, 'STATE_CONFLICT');
-      target.status = 'completada';
+      target.status = stub.executionStatus;
       audit('solicitud.ejecutada', code('SOL', target.requestId));
       return reply(200, { data: target });
     }

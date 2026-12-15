@@ -20,7 +20,6 @@ const linkCopy: TokenStatusCopy = {
   used: { ...defaultTokenStatusCopy.used, badge: 'No disponible', detail: 'Este enlace ya no admite respuestas: ya se usó o la convocatoria terminó. Ingresa para ver tu invitación.' },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    badge: 'Vencido',
     detail: 'La invitación ya no admite respuestas. No necesitas hacer nada más.',
   },
 };

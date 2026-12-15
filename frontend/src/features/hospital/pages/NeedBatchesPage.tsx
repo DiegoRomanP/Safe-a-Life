@@ -53,10 +53,16 @@ export function NeedBatchesPage() {
         <Alert tone="info" title="Lotes no disponibles">Solo una necesidad activa admite nuevos lotes.</Alert>
       )}
       <div aria-live="polite" className="live-slot">
-        {result && (
+        {/* Un lote vacío no es un éxito: se avisa sin la marca de «Acción completada». */}
+        {result && result.createdInvitationCount === 0 && (
+          <Alert tone="warning" title="No había donantes compatibles disponibles">
+            No se envió ningún correo. Prueba más tarde o amplía el radio en otra necesidad.
+          </Alert>
+        )}
+        {result && result.createdInvitationCount > 0 && (
           <SuccessNotice
-            message={result.createdInvitationCount === 0 ? 'No había donantes compatibles disponibles' : `Lote creado: ${result.createdInvitationCount} ${result.createdInvitationCount === 1 ? 'invitación' : 'invitaciones'}`}
-            detail={result.createdInvitationCount === 0 ? 'No se envió ningún correo. Prueba más tarde o amplía el radio en otra necesidad.' : `${result.queuedEmailCount} correos en cola de envío.`}
+            message={`Lote creado: ${result.createdInvitationCount} ${result.createdInvitationCount === 1 ? 'invitación' : 'invitaciones'}`}
+            detail={`${result.queuedEmailCount} correos en cola de envío.`}
           />
         )}
       </div>

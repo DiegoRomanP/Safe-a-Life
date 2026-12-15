@@ -208,8 +208,8 @@ select ok(has_function_privilege('app_privileged', 'app.new_need_donor_code(uuid
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('api', 'app') and p.prosecdef and pg_get_userbyid(p.proowner) = 'postgres'),
-  array['delete_mfa_factors', 'delete_stale_assisted_account', 'purge_inert_auth_users', 'user_email', 'user_id_by_email', 'worker_delete_inert_user', 'worker_revoke_sessions'],
-  'las DEFINER de postgres siguen siendo siete');
+  array['delete_mfa_factors', 'delete_stale_assisted_account', 'own_email', 'purge_inert_auth_users', 'user_email', 'user_id_by_email', 'worker_delete_inert_user', 'worker_revoke_sessions'],
+  'las DEFINER de postgres siguen siendo ocho (siete de P-12 más own_email de H-16)');
 
 -- RLS ------------------------------------------------------------------------------------------------------
 set local role authenticated;
