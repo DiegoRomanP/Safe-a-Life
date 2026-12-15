@@ -31,6 +31,7 @@ prueba el estado actual).
 | Diagramas UML de arquitectura y clases | [7. Diagramas](#7-diagramas) |
 | Ejecutar, probar y reproducir recuentos | [8. Operación](#8-operación-entorno-local-y-verificación) |
 | Bloqueos y decisiones abiertas | [9. Pendientes](#9-pendientes-y-bitácora) |
+| Ingeniería, seguridad, caché, Docker y pruebas con evidencia | [10. Suite integral con evidencias](#10-suite-de-ingeniería-seguridad-caché-docker-y-evidencias) |
 
 ### 1. Producto y requisitos
 
@@ -53,6 +54,7 @@ prueba el estado actual).
 | [ADR-006](decisions/ADR-006-allowlist-service-role.md) | Allowlist de `service_role` | Aprobado |
 | [ADR-007](decisions/ADR-007-barrera-de-sesion-tras-reset-de-contrasena.md) | Barrera de sesión tras reset de contraseña | Aprobado |
 | [ADR-008](decisions/ADR-008-publicar-e-invitar-y-cobertura-agregada.md) | Publicar e invitar y cobertura agregada | Aprobado |
+| [ADR-010](decisions/ADR-010-estrategia-de-cache.md) | Estrategia de caché acotada sin PII y aceleración HTTP | Aprobado |
 
 Un ADR aceptado no se cambia sin decisión de la persona usuaria.
 
@@ -120,6 +122,24 @@ Secciones de este mismo archivo: [inventario estático](#inventario-estático--2
 | Documento | Estado |
 | --- | --- |
 | [Bloqueos y decisiones abiertas (2026-10-20)](pending/2026-10-20-bloqueos-y-decisiones.md) | Abierto |
+
+### 10. Suite de ingeniería, seguridad, caché, Docker y evidencias
+
+| Documento | Propósito | Estado |
+| --- | --- | --- |
+| [Requisitos Funcionales](Requisitos-Funcionales.md) | Catálogo funcional por rol y evidencias de ejecución | Vigente |
+| [Requisitos de Software](Requisitos-de-Software.md) | Requisitos técnicos, RNF de rendimiento, seguridad y portabilidad | Vigente |
+| [Planificación](Planificacion.md) | Fases bloqueantes/paralelas, métricas de éxito y control Git | Vigente |
+| [Cronograma](Cronograma.md) | Hitos secuenciales, dependencias y cierre integrado | Vigente |
+| [Casos de Prueba](Casos-de-Prueba.md) | Catálogo exhaustivo por módulo (`CP-AUT` a `CP-UI`) | Vigente |
+| [Documento de Pruebas](Documento-de-Pruebas.md) | Estrategia QA, resultados de 1,345 tests y evidencia en vivo | Vigente |
+| [Manual de Usuario](Manual-de-Usuario.md) | Guía visual paso a paso con capturas de portales reales | Vigente |
+| [Documento de Seguridad](Documento-de-Seguridad.md) | Verificación Semana 13 Labs 1–3 (12 módulos) y OWASP Top 10 (2021) | Vigente |
+| [Medición de Integraciones](Medicion-de-Integraciones.md) | Métricas de caché (`20.36x`), Nginx gzip, Docker y tiempos | Vigente |
+| [Arquitectura de Software](Arquitectura-de-Software.md) | Componentes, capas, adaptadores, caché estratificada y ADRs | Vigente |
+| [Manual de Instalación y Despliegue](Manual-de-Instalacion-y-Despliegue.md) | Despliegue Docker Compose, Nginx y entorno local | Vigente |
+| [Matriz de Trazabilidad](Matriz-de-Trazabilidad.md) | Vínculo requisitos ↔ ADRs ↔ código ↔ casos de prueba ↔ evidencias | Vigente |
+| [Plan de Calidad y Riesgos](Plan-de-Calidad-y-Riesgos.md) | Métricas de aceptación, compuertas y matriz de riesgos Perú | Vigente |
 
 ## Cómo mantener esta documentación
 

@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { queryCache } from '../../../lib/cache/query-cache.js';
 import { ApiError } from '../../../lib/demoApi.js';
 import { deleteCurrentSession, enrollMfa as enrollMfaRequest, fetchCsrfToken, fetchCurrentSession, loginAndBootstrap, verifyMfa as verifyMfaRequest, verifyStepUp as verifyStepUpRequest, type LoginSession, type MfaEnrollment } from '../../../lib/api/auth.js';
 
@@ -157,6 +158,7 @@ export function expireSession(): void {
   restoring = null;
   currentSession = null;
   stepUpUntil = 0;
+  queryCache.clear();
   publish('expired');
 }
 
@@ -170,4 +172,5 @@ export function getAuthSession(): AuthSessionMemory | null {
 
 export function clearAuthSession(): void {
   currentSession = null;
+  queryCache.clear();
 }
