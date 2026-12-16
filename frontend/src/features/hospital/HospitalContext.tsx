@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError } from '../../lib/demoApi.js';
+import { ApiError, errorKindOf } from '../../lib/demoApi.js';
 import {
   createNeedRequest,
   createSignupRequest,
@@ -28,6 +28,11 @@ type Status = 'loading' | 'ready' | 'error' | 'forbidden';
 type Hospital = Data & {
   status: Status;
   reload: () => void;
+  /**
+   * Revalida en silencio solo las necesidades (H5.2: conteos de intenciones al día sin recargar). No corre durante una
+   * escritura; si falla por red o servidor conserva la lista anterior, y sin permiso recarga el área para mostrarlo.
+   */
+  refreshNeeds: () => Promise<void>;
   actionError: string | null;
   /** La pantalla cambió: el aviso de error de la anterior se descarta, salvo el que se creó para la pantalla siguiente. */
   routeChanged: () => void;
@@ -77,8 +82,12 @@ export function HospitalProvider({ children }: { children: ReactNode }) {
   // Cada carga lleva un número: si otra se pidió después, la respuesta vieja se descarta.
   const loadSeq = useRef(0);
 
+  // Vueltas de refreshNeeds: una carga completa posterior las invalida para que una respuesta vieja no pise datos nuevos.
+  const needsSeq = useRef(0);
+
   const refresh = useCallback(async () => {
     const seq = (loadSeq.current += 1);
+    needsSeq.current += 1;
     const next = await loadAll();
     if (live.current && seq === loadSeq.current) setData(next);
   }, []);
@@ -99,6 +108,22 @@ export function HospitalProvider({ children }: { children: ReactNode }) {
     setStatus('loading');
     setTries((current) => current + 1);
   }, []);
+
+  // Una sola vuelta a la vez: si el backend tarda más que el intervalo, la siguiente espera en vez de acumularse.
+  const polling = useRef(false);
+  const refreshNeeds = useCallback(async () => {
+    if (inFlight.current || polling.current) return;
+    polling.current = true;
+    const seq = (needsSeq.current += 1);
+    try {
+      const needs = await fetchNeeds();
+      if (live.current && seq === needsSeq.current) setData((current) => ({ ...current, needs }));
+    } catch (error) {
+      if (live.current && errorKindOf(error) === 'sin_permiso') reload();
+    } finally {
+      polling.current = false;
+    }
+  }, [reload]);
 
   const value = useMemo<Hospital>(() => {
     // Una escritura a la vez: dos clics seguidos no alcanzan a ver el estado pendiente.
@@ -138,6 +163,7 @@ export function HospitalProvider({ children }: { children: ReactNode }) {
       ...data,
       status,
       reload,
+      refreshNeeds,
       actionError,
       routeChanged,
       createNeed: (need, publish) =>
@@ -162,7 +188,7 @@ export function HospitalProvider({ children }: { children: ReactNode }) {
       createSignup: (input) => ok(() => createSignupRequest(input)),
       reissueSignup: (signupId) => ok(() => reissueSignupRequest(signupId)),
     };
-  }, [data, status, reload, refresh, actionError, routeChanged, setActionError]);
+  }, [data, status, reload, refreshNeeds, refresh, actionError, routeChanged, setActionError]);
 
   return <HospitalContext.Provider value={value}>{children}</HospitalContext.Provider>;
 }
