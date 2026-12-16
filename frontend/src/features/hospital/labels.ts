@@ -13,6 +13,9 @@ export const needStatusLabel: Record<NeedStatus, { label: string; tone: Tone }> 
   vencida: { label: 'Vencida', tone: 'warning' },
 };
 
+/** Estados en que los donantes todavía pueden responder (una respuesta puede bajar `meta_alcanzada` a `activa`). */
+export const isLiveNeed = (status: NeedStatus): boolean => status === 'activa' || status === 'meta_alcanzada';
+
 export const validityLabel = { activa: 'Activa', invalidada: 'Invalidada', vencida: 'Vencida' } as const;
 export const deliveryLabel = { pendiente: 'Pendiente', enviada: 'Enviada', entregada: 'Entregada', fallida: 'Fallida' } as const;
 
