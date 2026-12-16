@@ -16,9 +16,9 @@ import { useDonorDemo } from '../DonorDemoContext.js';
 import { mapboxEnabled } from '../../../lib/mapbox.js';
 import { AddressSearch } from '../AddressSearch.js';
 import { LocationMap } from '../LocationMap.js';
-import { latitudeError, longitudeError } from '../location.js';
+import { zoneError } from '../location.js';
 
-type Errors = { name?: string; bloodType?: string; latitude?: string; longitude?: string };
+type Errors = { name?: string; bloodType?: string; location?: string };
 
 const bloodTypeOptions = BLOOD_TYPES.map((value) => ({ value, label: bloodTypeLabel(value) }));
 
@@ -36,11 +36,12 @@ export function OnboardingPage() {
   const [errors, setErrors] = useState<Errors>({});
   const submitRef = useRef<HTMLButtonElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  // La zona no tiene campos propios: con Mapbox el foco va a la búsqueda de dirección; sin Mapbox, al mapa.
   const refs = {
     name: useRef<HTMLInputElement>(null),
     bloodType: useRef<HTMLSelectElement>(null),
-    latitude: useRef<HTMLInputElement>(null),
-    longitude: useRef<HTMLInputElement>(null),
+    location: mapboxEnabled ? addressRef : mapRef,
   };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -49,13 +50,11 @@ export function OnboardingPage() {
     const found: Errors = {
       name: name.trim() ? (name.trim().length > 120 ? 'Usa como máximo 120 caracteres.' : undefined) : 'Ingresa tu nombre.',
       bloodType: bloodType ? undefined : 'Selecciona tu grupo declarado.',
-      // Con Mapbox no hay campos de coordenadas: basta con haber elegido una dirección.
-      latitude: mapboxEnabled ? (latitude ? undefined : 'Busca tu dirección y elige una opción.') : latitudeError(latitude),
-      longitude: mapboxEnabled ? undefined : longitudeError(longitude),
+      location: zoneError(latitude, longitude, mapboxEnabled ? 'Busca tu dirección o marca tu zona en el mapa.' : undefined),
     };
     flushSync(() => setErrors(found));
     const first = (Object.keys(refs) as Array<keyof Errors>).find((key) => found[key]);
-    if (first) return (mapboxEnabled && first === 'latitude' ? addressRef : refs[first]).current?.focus();
+    if (first) return refs[first].current?.focus();
     // Al guardarse, DonorLayout detecta el perfil y lleva a Invitaciones: esta página no navega por sí misma.
     await save.run({
       name: name.trim(),
@@ -69,7 +68,7 @@ export function OnboardingPage() {
   function chooseLocation(lat: string, lon: string) {
     setLatitude(lat);
     setLongitude(lon);
-    setErrors((current) => ({ ...current, latitude: undefined, longitude: undefined }));
+    setErrors((current) => ({ ...current, location: undefined }));
   }
 
   // El aviso de conflicto desaparece al revisarlo: el foco vuelve al envío.
@@ -117,35 +116,16 @@ export function OnboardingPage() {
             </div>
             <fieldset className="flex flex-col gap-3">
               <legend className="text-sm font-semibold text-ink">Ubicación aproximada</legend>
-              {!mapboxEnabled && <p className="text-sm text-muted">Máximo tres decimales; no uses tu domicilio real.</p>}
-              <AddressSearch inputRef={addressRef} error={errors.latitude} onSelect={chooseLocation} />
-              <LocationMap latitude={latitude} longitude={longitude} onChange={chooseLocation} />
-              {!mapboxEnabled && (
-              <div className="grid gap-6 md:grid-cols-2">
-                <Field label="Latitud" error={errors.latitude} required>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      ref={refs.latitude}
-                      inputMode="decimal"
-                      value={latitude}
-                      onChange={(event) => setLatitude(event.target.value)}
-                    />
-                  )}
-                </Field>
-                <Field label="Longitud" error={errors.longitude} required>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      ref={refs.longitude}
-                      inputMode="decimal"
-                      value={longitude}
-                      onChange={(event) => setLongitude(event.target.value)}
-                    />
-                  )}
-                </Field>
-              </div>
-              )}
+              <p className="text-sm text-muted">Marca una zona cercana, no tu domicilio exacto.</p>
+              <AddressSearch inputRef={addressRef} error={errors.location} onSelect={chooseLocation} />
+              {/* Con Mapbox el error se muestra en la búsqueda; sin Mapbox, en el mapa. */}
+              <LocationMap
+                ref={mapRef}
+                latitude={latitude}
+                longitude={longitude}
+                onChange={chooseLocation}
+                error={mapboxEnabled ? undefined : errors.location}
+              />
             </fieldset>
             <div className="flex flex-col gap-3">
               <p id="onboarding-disponibilidad" className="text-sm font-semibold text-ink">

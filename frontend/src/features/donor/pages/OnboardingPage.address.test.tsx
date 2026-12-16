@@ -29,7 +29,7 @@ describe('DON-01 onboarding con dirección (Mapbox)', () => {
     act(() => { select.value = 'O_NEG'; select.dispatchEvent(new Event('change', { bubbles: true })); });
     click(view.querySelector('button[type="submit"]'));
     await settle();
-    expect(view.textContent).toContain('Busca tu dirección y elige una opción.');
+    expect(view.textContent).toContain('Busca tu dirección o marca tu zona en el mapa.');
 
     const address = [...view.querySelectorAll('label')].find((l) => l.textContent?.startsWith('Tu dirección'));
     type(view.querySelector(`#${CSS.escape(address?.getAttribute('for') ?? '')}`), 'miraflores');
@@ -47,10 +47,10 @@ describe('DON-01 onboarding con dirección (Mapbox)', () => {
     await settle();
     click(view.querySelector('button[type="submit"]'));
     await settle();
-    expect(view.textContent).toContain('Busca tu dirección y elige una opción.');
+    expect(view.textContent).toContain('Busca tu dirección o marca tu zona en el mapa.');
     // En jsdom el contenedor no tiene tamaño: (0, 0) es el centro del mapa, dentro de Lima.
     click(view.querySelector('.leaflet-container'));
-    expect(view.textContent).not.toContain('Busca tu dirección y elige una opción.');
+    expect(view.textContent).not.toContain('Busca tu dirección o marca tu zona en el mapa.');
     expect(view.textContent).toContain('Ubicación aproximada marcada en el mapa');
   });
 });

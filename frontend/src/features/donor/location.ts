@@ -12,6 +12,17 @@ function coordinateError(value: string, limit: number, name: string): string | u
 export const latitudeError = (value: string) => coordinateError(value, 90, 'latitud');
 export const longitudeError = (value: string) => coordinateError(value, 180, 'longitud');
 
+/**
+ * Zona aproximada del donante, que se marca solo con el mapa (o la búsqueda de dirección): sin zona, pide marcarla;
+ * con una zona fuera de forma o de Lima (no debería llegar desde el mapa), lo dice. Undefined si es válida.
+ */
+export function zoneError(latitude: string, longitude: string, missing = 'Marca tu zona en el mapa.'): string | undefined {
+  if (!latitude.trim() || !longitude.trim()) return missing;
+  const shape = latitudeError(latitude) ?? longitudeError(longitude);
+  if (shape) return 'La zona marcada no es válida: márcala de nuevo en el mapa.';
+  return insideLima(Number(latitude), Number(longitude)) ? undefined : 'Elige un punto dentro de Lima.';
+}
+
 // Réplica del polígono DEMO_ONLY-1 (`[longitud, latitud]`, cerrado) de backend/.../domain/lima-polygon.ts;
 // una prueba compara los vértices. Quien decide al guardar es el backend y la base.
 export const LIMA_POLYGON: ReadonlyArray<readonly [number, number]> = [

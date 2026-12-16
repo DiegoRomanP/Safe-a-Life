@@ -16,14 +16,11 @@ import { bloodTypeLabel } from '../../../lib/format.js';
 import { useDemoMutation, type Mutation } from '../../../lib/useDemoMutation.js';
 import { useDemoQuery } from '../../../lib/useDemoQuery.js';
 import { useDonorDemo } from '../DonorDemoContext.js';
-import { mapboxEnabled } from '../../../lib/mapbox.js';
 import { AddressSearch } from '../AddressSearch.js';
 import { LocationMap } from '../LocationMap.js';
-import { latitudeError, longitudeError } from '../location.js';
+import { zoneError } from '../location.js';
 import type { DonorProfile } from '../types.js';
 import type { RequestKind } from './NewRequestPage.js';
-
-type Errors = { latitude?: string; longitude?: string };
 
 // Cada cambio abre «Nueva solicitud» con su tipo ya elegido.
 const protectedChanges: Array<{
@@ -86,31 +83,27 @@ function ProfileForm({ profile, save, onReload }: ProfileFormProps) {
   const [isAvailable, setIsAvailable] = useState(profile.isAvailable);
   const [latitude, setLatitude] = useState(String(profile.approximateLocation.latitude));
   const [longitude, setLongitude] = useState(String(profile.approximateLocation.longitude));
-  const [errors, setErrors] = useState<Errors>({});
+  const [locationError, setLocationError] = useState<string | undefined>();
   const [saved, setSaved] = useState(false);
-  const latitudeRef = useRef<HTMLInputElement>(null);
-  const longitudeRef = useRef<HTMLInputElement>(null);
+  // La zona se cambia solo con el mapa (o la búsqueda de dirección): ante un error, el foco va al mapa.
+  const mapRef = useRef<HTMLDivElement>(null);
 
   function chooseLocation(lat: string, lon: string) {
     setLatitude(lat);
     setLongitude(lon);
-    setErrors({});
+    setLocationError(undefined);
     setSaved(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (save.pending) return;
-    const found: Errors = {
-      latitude: latitudeError(latitude),
-      longitude: longitudeError(longitude),
-    };
+    const found = zoneError(latitude, longitude);
     flushSync(() => {
-      setErrors(found);
+      setLocationError(found);
       setSaved(false);
     });
-    if (found.latitude) return latitudeRef.current?.focus();
-    if (found.longitude) return longitudeRef.current?.focus();
+    if (found) return mapRef.current?.focus();
     const result = await save.run({
       isAvailable,
       approximateLocation: { latitude: Number(latitude), longitude: Number(longitude) },
@@ -137,41 +130,9 @@ function ProfileForm({ profile, save, onReload }: ProfileFormProps) {
 
             <fieldset className="flex flex-col gap-3">
               <legend className="text-sm font-semibold text-ink">Ubicación sintética</legend>
-              {!mapboxEnabled && <p className="text-sm text-muted">Máximo tres decimales; no uses tu domicilio real.</p>}
+              <p className="text-sm text-muted">Marca una zona cercana, no tu domicilio exacto.</p>
               <AddressSearch hasLocation onSelect={chooseLocation} />
-              <LocationMap latitude={latitude} longitude={longitude} onChange={chooseLocation} />
-              {!mapboxEnabled && (
-              <div className="grid gap-6 md:grid-cols-2">
-                <Field label="Latitud" error={errors.latitude}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      ref={latitudeRef}
-                      inputMode="decimal"
-                      value={latitude}
-                      onChange={(event) => {
-                        setLatitude(event.target.value);
-                        setSaved(false);
-                      }}
-                    />
-                  )}
-                </Field>
-                <Field label="Longitud" error={errors.longitude}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      ref={longitudeRef}
-                      inputMode="decimal"
-                      value={longitude}
-                      onChange={(event) => {
-                        setLongitude(event.target.value);
-                        setSaved(false);
-                      }}
-                    />
-                  )}
-                </Field>
-              </div>
-              )}
+              <LocationMap ref={mapRef} latitude={latitude} longitude={longitude} onChange={chooseLocation} error={locationError} />
             </fieldset>
 
             <div className="flex flex-col gap-3">
