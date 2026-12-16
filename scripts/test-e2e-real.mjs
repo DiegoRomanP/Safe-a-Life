@@ -153,8 +153,11 @@ try {
   if (!reg.url().includes('/donante/bienvenida')) await reg.goto(`${WEB}/donante/bienvenida`);
   await reg.getByLabel('Nombre').fill('Donante Registrado E2E');
   await reg.getByLabel('Grupo declarado').selectOption({ label: 'O+' });
-  await reg.getByLabel('Latitud').fill('-12.046');
-  await reg.getByLabel('Longitud').fill('-77.043');
+  // La zona se marca solo con el mapa: con el foco en él, Enter marca su centro (centro de Lima, a pocos km de Sede
+  // Central Uno y dentro de su radio de 10 km, así que el donante sigue siendo candidato del lote).
+  await reg.getByRole('application', { name: 'Mapa para marcar tu zona' }).focus();
+  await reg.keyboard.press('Enter');
+  await reg.getByText('Ubicación aproximada marcada en el mapa').waitFor();
   await snap(reg, '00c-perfil');
   await reg.getByRole('button', { name: 'Completar perfil' }).click();
   await reg.getByText('Perfil completo').first().waitFor();

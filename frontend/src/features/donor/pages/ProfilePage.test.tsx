@@ -2,9 +2,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearAuthSession, logout } from '../../auth/session/session.js';
-import { click, settle, setupRender, type } from '../../../test/render.js';
+import { click, settle, setupRender } from '../../../test/render.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 import { stubDonorApi, type DonorApiStub } from '../../../test/donorApi.js';
+import { donorMap, markMapCenter } from '../../../test/map.js';
 
 setupRender();
 // El perfil es real: un backend en memoria responde sus tres operaciones.
@@ -43,30 +44,46 @@ describe('DON-02 Mi perfil', () => {
     expect(toggle?.textContent).toContain('No disponible');
   });
 
-  it('valida la ubicación con hasta tres decimales y enfoca el error', async () => {
+  it('no muestra latitud ni longitud: la zona se cambia solo con el mapa', async () => {
     const view = renderRoute('/donante/perfil');
     await settle();
-    const latitude = inputByLabel(view, 'Latitud');
-    type(latitude, '-12.09123');
-    save(view);
-    await settle();
-    expect(view.textContent).toContain('Ingresa la latitud con hasta tres decimales.');
-    expect(document.activeElement).toBe(latitude);
+    const labels = [...view.querySelectorAll('label')].map((label) => label.textContent ?? '');
+    expect(labels.some((text) => /^(Latitud|Longitud)/.test(text))).toBe(false);
+    expect(view.querySelector('input[inputmode="decimal"]')).toBeNull();
+    expect(view.textContent).toContain('Ubicación aproximada marcada en el mapa');
   });
 
-  it('guarda disponibilidad y ubicación y lo anuncia', async () => {
+  it('una zona guardada fuera de Lima se rechaza al guardar: el error queda en el mapa y el foco va a él', async () => {
+    api.profile = { ...api.profile!, approximateLocation: { latitude: -16.409, longitude: -71.537 } };
+    const view = renderRoute('/donante/perfil');
+    await settle();
+    save(view);
+    await settle();
+    const map = donorMap(view);
+    expect(document.activeElement).toBe(map);
+    expect(map.getAttribute('aria-invalid')).toBe('true');
+    expect(view.textContent).toContain('Elige un punto dentro de Lima.');
+    expect(api.requests).not.toContain('PATCH /donors/me/profile');
+  });
+
+  it('guarda disponibilidad y la zona marcada en el mapa, y lo anuncia', async () => {
     const view = renderRoute('/donante/perfil');
     await settle();
     click(view.querySelector('[role="switch"]'));
     await settle();
-    type(inputByLabel(view, 'Longitud'), '-77.05');
+    // En jsdom el contenedor no tiene tamaño: (0, 0) es el centro (el punto guardado); 20 px más abajo es más al sur.
+    act(() => { view.querySelector('.leaflet-container')?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 0, clientY: 20 })); });
     save(view);
     await settle();
     expect(view.querySelector('.live-slot')?.textContent).toContain('Cambios guardados');
     // Se guardó en el backend (PATCH con CSRF) y la vista volvió a leerlo.
     // La guarda del área y la página leen el perfil; tras guardar, ambas lo vuelven a leer.
     expect(api.requests).toEqual(['GET /donors/me/profile', 'GET /donors/me/profile', 'PATCH /donors/me/profile', 'GET /donors/me/profile', 'GET /donors/me/profile']);
-    expect(api.profile).toMatchObject({ isAvailable: false, approximateLocation: { latitude: -12.091, longitude: -77.05 } });
+    const saved = api.profile!.approximateLocation;
+    expect(api.profile).toMatchObject({ isAvailable: false });
+    expect(saved.latitude).toBeLessThan(-12.091);
+    expect(String(saved.latitude)).toMatch(/^-12\.\d{1,3}$/);
+    expect(saved.longitude).toBe(-77.001);
   });
 
   it('un fallo al guardar no cambia la disponibilidad mostrada', async () => {
@@ -142,20 +159,15 @@ describe('DON-02 Mi perfil', () => {
     expect(view.querySelector('.live-slot')?.textContent).toBe('');
   });
 
-  it('el mapa y los campos de coordenadas se sincronizan en las dos direcciones', async () => {
+  it('marcar con teclado (Enter) deja la zona en el centro del mapa y limpia el aviso de guardado', async () => {
     const view = renderRoute('/donante/perfil');
     await settle();
     save(view);
     await settle();
-    // En jsdom el contenedor no tiene tamaño: (0, 0) es el centro actual del mapa, el punto guardado.
-    type(inputByLabel(view, 'Latitud'), '-12.2');
+    expect(view.querySelector('.live-slot')?.textContent).toContain('Cambios guardados');
+    markMapCenter(view);
     expect(view.querySelector('.live-slot')?.textContent).toBe('');
-    save(view);
-    await settle();
-    act(() => { view.querySelector('.leaflet-container')?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 0, clientY: 20 })); });
-    expect(inputByLabel(view, 'Latitud')?.value).toMatch(/^-12\.20\d$/);
-    expect(inputByLabel(view, 'Latitud')?.value).not.toBe('-12.2');
-    expect(view.querySelector('.live-slot')?.textContent).toBe('');
+    expect(view.textContent).toContain('Ubicación aproximada marcada en el mapa');
   });
 
   it('los enlaces «Crear solicitud» tienen nombres distintos', async () => {

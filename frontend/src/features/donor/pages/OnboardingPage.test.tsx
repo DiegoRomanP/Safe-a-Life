@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { click, settle, setupRender, type } from '../../../test/render.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 import { stubDonorApi, type DonorApiStub } from '../../../test/donorApi.js';
+import { donorMap, markMapCenter } from '../../../test/map.js';
 import { demoProfile } from '../demoData.js';
 
 setupRender();
@@ -35,15 +36,42 @@ describe('DON-01 Bienvenida y onboarding', () => {
     expect(view.textContent).toContain('Ninguno determina elegibilidad médica.');
   });
 
-  it('vacío: marca los cuatro campos obligatorios y enfoca el nombre', async () => {
+  it('no pide latitud ni longitud: la zona se marca solo con el mapa', async () => {
+    const view = renderRoute('/donante/bienvenida');
+    await settle();
+    const labels = [...view.querySelectorAll('label')].map((label) => label.textContent ?? '');
+    expect(labels.some((text) => /^(Latitud|Longitud)/.test(text))).toBe(false);
+    expect(view.querySelector('input[inputmode="decimal"]')).toBeNull();
+    expect(donorMap(view)).not.toBeNull();
+  });
+
+  it('vacío: marca los tres datos obligatorios y enfoca el nombre', async () => {
     const view = renderRoute('/donante/bienvenida');
     await settle();
     click(view.querySelector('button[type="submit"]'));
     await settle();
     expect(view.textContent).toContain('Ingresa tu nombre.');
     expect(view.textContent).toContain('Selecciona tu grupo declarado.');
-    expect(view.textContent).toContain('Ingresa la latitud con hasta tres decimales.');
+    expect(view.textContent).toContain('Marca tu zona en el mapa.');
     expect(document.activeElement).toBe(control(view, 'Nombre'));
+  });
+
+  it('sin zona marcada, el error queda en el mapa y el foco va a él; marcarla lo quita', async () => {
+    const view = renderRoute('/donante/bienvenida');
+    await settle();
+    type(control(view, 'Nombre'), 'Persona Demo');
+    choose(control(view, 'Grupo declarado'), 'O_NEG');
+    click(view.querySelector('button[type="submit"]'));
+    await settle();
+    const map = donorMap(view);
+    expect(document.activeElement).toBe(map);
+    expect(map.getAttribute('aria-invalid')).toBe('true');
+    const errorId = map.getAttribute('aria-describedby')?.split(' ')[0] ?? '';
+    expect(document.getElementById(errorId)?.textContent).toBe('Marca tu zona en el mapa.');
+    expect(api.requests).not.toContain('PUT /donors/me/onboarding-profile');
+    markMapCenter(view);
+    expect(view.textContent).not.toContain('Marca tu zona en el mapa.');
+    expect(map.getAttribute('aria-invalid')).toBeNull();
   });
 
   it('completo: guarda el perfil en el backend y lleva a Invitaciones con la navegación completa', async () => {
@@ -51,8 +79,7 @@ describe('DON-01 Bienvenida y onboarding', () => {
     await settle();
     type(control(view, 'Nombre'), 'Persona Demo');
     choose(control(view, 'Grupo declarado'), 'O_NEG');
-    type(control(view, 'Latitud'), '-12.05');
-    type(control(view, 'Longitud'), '-77.04');
+    markMapCenter(view);
     click(view.querySelector('button[type="submit"]'));
     await settle();
     await settle();
@@ -71,8 +98,7 @@ describe('DON-01 Bienvenida y onboarding', () => {
     api.writeStatus = 409;
     type(control(view, 'Nombre'), 'Persona Demo');
     choose(control(view, 'Grupo declarado'), 'O_NEG');
-    type(control(view, 'Latitud'), '-12.05');
-    type(control(view, 'Longitud'), '-77.04');
+    markMapCenter(view);
     click(view.querySelector('button[type="submit"]'));
     await settle();
     await settle();

@@ -60,11 +60,11 @@ function InvitationDetail({ invitation, refreshing, onReload }: InvitationDetail
 
   // La respuesta vigente y el envío en curso se marcan con aria-disabled y no
   // con disabled: un botón enfocado que se deshabilita suelta el foco al body.
+  // Al guardar, el aviso anterior se reemplaza por el nuevo, o se quita si falló (queda solo el error).
   async function answer(response: 'confirmada' | 'rechazada') {
     if (busy || invitation.response === response) return;
-    setResult(null);
     const saved = await save.run(invitation.invitationId, response);
-    if (saved.ok) setResult(response);
+    setResult(saved.ok ? response : null);
   }
 
   // Tras un conflicto se recarga la invitación para responder sobre el estado actual.
@@ -100,23 +100,8 @@ function InvitationDetail({ invitation, refreshing, onReload }: InvitationDetail
           <dd className="text-ink">{invitation.instructions}</dd>
         </dl>
 
-        <div aria-live="polite" className="live-slot">
-          {result && (
-            <SuccessNotice
-              announce={false}
-              message={result === 'confirmada' ? 'Confirmaste tu intención de asistir.' : 'Indicaste que no podrás asistir.'}
-              detail="Puedes cambiar tu respuesta mientras la invitación siga activa."
-            />
-          )}
-          {save.pending && <p className="text-sm text-muted">Guardando tu respuesta…</p>}
-        </div>
-        <SaveErrorNotice error={save.error} validationDetail="El servidor rechazó tu respuesta." onReview={review} />
-
         {canRespond ? (
           <>
-            <Alert tone="info" title="Antes de responder">
-              Abrir esta invitación no registra una respuesta. Confirmar expresa únicamente intención de asistir. El hospital verificará tu identidad, grupo y elegibilidad antes de cualquier donación.
-            </Alert>
             {firstResponsePending ? (
               <p className="text-ink">
                 Para responder por primera vez usa los botones «Confirmar» o «No podré asistir» del correo de invitación que te enviamos. Después podrás cambiar tu respuesta aquí mientras la invitación siga activa.
@@ -138,12 +123,33 @@ function InvitationDetail({ invitation, refreshing, onReload }: InvitationDetail
                 </Button>
               </div>
             )}
+            {/* Aviso clínico obligatorio (AGENTS.md): confirmar no certifica aptitud ni una donación. */}
+            <p className="text-sm text-muted">
+              Confirmar es solo tu intención de asistir: el hospital verificará tu identidad, grupo y elegibilidad antes de cualquier donación.
+            </p>
           </>
         ) : (
           <Alert tone="warning" title="Invitación no disponible">
             Esta invitación ya no admite respuestas.
           </Alert>
         )}
+
+        {/* Los avisos van debajo de los botones: al aparecer no los mueven de donde se hizo clic. Además la zona no se
+            achica al volver a responder: el aviso anterior sigue mientras se guarda y la línea de «Guardando…» conserva
+            su alto aunque esté vacía. Si se achicara con el scroll al fondo, el navegador movería toda la página. */}
+        <div aria-live="polite" className="live-slot">
+          {result && (
+            <SuccessNotice
+              announce={false}
+              message={result === 'confirmada' ? 'Confirmaste tu intención de asistir.' : 'Indicaste que no podrás asistir.'}
+              detail="Puedes cambiar tu respuesta mientras la invitación siga activa."
+            />
+          )}
+          {(result || save.pending) && (
+            <p data-saving-status className="min-h-5 text-sm text-muted">{save.pending ? 'Guardando tu respuesta…' : ''}</p>
+          )}
+        </div>
+        <SaveErrorNotice error={save.error} validationDetail="El servidor rechazó tu respuesta." onReview={review} />
       </section>
       <div>
         <LinkButton to="/donante/historial" variant="ghost">

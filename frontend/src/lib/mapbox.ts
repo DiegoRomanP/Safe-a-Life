@@ -1,6 +1,6 @@
 // Búsqueda de direcciones con la Geocoding API v6 de Mapbox. Solo se usa un
-// token público (pk.) restringido por URL; sin token la búsqueda se oculta y
-// quedan los campos de latitud y longitud.
+// token público (pk.) restringido por URL; sin token la búsqueda se oculta y la
+// zona se marca solo con el mapa.
 // En pruebas se ignora el .env local para que los formularios sean deterministas.
 const TOKEN: string | undefined = import.meta.env.MODE === 'test' ? undefined : import.meta.env.VITE_MAPBOX_TOKEN || undefined;
 export const mapboxEnabled = Boolean(TOKEN);

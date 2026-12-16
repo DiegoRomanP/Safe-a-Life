@@ -34,7 +34,7 @@ export function AddressSearch({ onSelect, search = searchAddress, enabled = mapb
       setStatus(found.length ? 'Elige tu zona:' : 'No encontramos esa dirección en Lima. Prueba con el distrito o una calle cercana.');
     } catch {
       setResults([]);
-      setStatus('No se pudo buscar. Escribe latitud y longitud a mano.');
+      setStatus('No se pudo buscar. Marca tu zona en el mapa.');
     } finally {
       setBusy(false);
     }
