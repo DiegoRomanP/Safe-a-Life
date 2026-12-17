@@ -15,5 +15,6 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().data.instructions.length).to.be.greaterThan(10);
     expect(res.getBody().data.invitation.invitationId).to.equal(bru.getVar("invitationId"));
+    expect(res.getBody().data.invitation.publicAddress).to.be.a("string").and.not.empty;
   });
 }

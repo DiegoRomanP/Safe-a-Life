@@ -597,6 +597,7 @@
                           "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f",
                           "hospitalName": "Hospital Demo",
                           "publicSiteName": "Sede Centro",
+                          "publicAddress": "Lima Metropolitana",
                           "requiredBloodType": "O_POS",
                           "urgency": "Urgente",
                           "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.",
@@ -923,6 +924,7 @@
                   "data": {
                     "hospitalName": "Hospital Demo",
                     "publicSiteName": "Sede Centro",
+                    "publicAddress": "Lima Metropolitana",
                     "intendedAction": "confirmar",
                     "expiresAt": "2026-10-02T18:00:00Z"
                   }
@@ -2577,11 +2579,12 @@
       "InvitationListItem": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["invitationId", "hospitalName", "publicSiteName", "requiredBloodType", "urgency", "instructions", "expiresAt", "validity", "delivery", "response"],
+        "required": ["invitationId", "hospitalName", "publicSiteName", "publicAddress", "requiredBloodType", "urgency", "instructions", "expiresAt", "validity", "delivery", "response"],
         "properties": {
           "invitationId": { "type": "string", "format": "uuid" },
           "hospitalName": { "type": "string", "maxLength": 160 },
           "publicSiteName": { "type": "string", "maxLength": 160 },
+          "publicAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
           "requiredBloodType": { "$ref": "#/components/schemas/BloodType" },
           "urgency": { "$ref": "#/components/schemas/Urgency" },
           "instructions": { "type": "string", "maxLength": 1000 },
@@ -2601,7 +2604,7 @@
       },
       "OwnInvitationsEnvelope": {
         "type": "object",
-        "example": { "data": { "items": [{ "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f", "hospitalName": "Hospital Demo", "publicSiteName": "Sede Centro", "requiredBloodType": "O_POS", "urgency": "Urgente", "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.", "expiresAt": "2026-10-02T18:00:00Z", "validity": "activa", "delivery": "entregada", "response": "sin_respuesta" }], "pagination": { "nextCursor": null } } },
+        "example": { "data": { "items": [{ "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f", "hospitalName": "Hospital Demo", "publicSiteName": "Sede Centro", "publicAddress": "Lima Metropolitana", "requiredBloodType": "O_POS", "urgency": "Urgente", "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.", "expiresAt": "2026-10-02T18:00:00Z", "validity": "activa", "delivery": "entregada", "response": "sin_respuesta" }], "pagination": { "nextCursor": null } } },
         "additionalProperties": false,
         "required": ["data"],
         "properties": {
@@ -2624,10 +2627,11 @@
           "data": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["hospitalName", "publicSiteName", "intendedAction", "expiresAt"],
+            "required": ["hospitalName", "publicSiteName", "publicAddress", "intendedAction", "expiresAt"],
             "properties": {
               "hospitalName": { "type": "string", "maxLength": 160 },
               "publicSiteName": { "type": "string", "maxLength": 160 },
+              "publicAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
               "intendedAction": { "type": "string", "enum": ["confirmar", "rechazar"] },
               "expiresAt": { "type": "string", "format": "date-time" }
             }
@@ -3006,7 +3010,7 @@
       },
       "OwnInvitationDetailEnvelope": {
         "type": "object",
-        "example": { "data": { "invitation": { "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f", "hospitalName": "Hospital Demo", "publicSiteName": "Sede Centro", "requiredBloodType": "O_POS", "urgency": "Urgente", "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.", "expiresAt": "2026-10-02T18:00:00Z", "validity": "activa", "delivery": "entregada", "response": "sin_respuesta" }, "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad." } },
+        "example": { "data": { "invitation": { "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f", "hospitalName": "Hospital Demo", "publicSiteName": "Sede Centro", "publicAddress": "Lima Metropolitana", "requiredBloodType": "O_POS", "urgency": "Urgente", "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.", "expiresAt": "2026-10-02T18:00:00Z", "validity": "activa", "delivery": "entregada", "response": "sin_respuesta" }, "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad." } },
         "additionalProperties": false,
         "required": ["data"],
         "properties": {

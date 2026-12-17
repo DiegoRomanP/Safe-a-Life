@@ -11,14 +11,15 @@ get {
 }
 
 tests {
-  test("una invitación con exactamente los diez campos y sin secretos", function () {
+  test("una invitación con exactamente los once campos y sin secretos", function () {
     expect(res.getStatus()).to.equal(200);
     var items = res.getBody().data.items;
     expect(items).to.have.length(1);
-    expect(Object.keys(items[0]).sort()).to.deep.equal(["invitationId","hospitalName","publicSiteName","requiredBloodType","urgency","instructions","expiresAt","validity","delivery","response"].slice().sort());
+    expect(Object.keys(items[0]).sort()).to.deep.equal(["invitationId","hospitalName","publicSiteName","publicAddress","requiredBloodType","urgency","instructions","expiresAt","validity","delivery","response"].slice().sort());
+    expect(items[0].publicAddress).to.be.a("string").and.not.empty;
     expect(items[0].validity).to.equal("activa");
     expect(items[0].response).to.equal("sin_respuesta");
-    expect(JSON.stringify(res.getBody())).to.not.match(/token|hash|donor_id|need_donor_code/i);
+    expect(JSON.stringify(res.getBody())).to.not.match(/token|hash|donor_id|need_donor_code|coordinates|latitude|longitude/i);
     bru.setVar("invitationId", items[0].invitationId);
   });
 }

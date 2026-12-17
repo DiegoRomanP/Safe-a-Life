@@ -4,7 +4,7 @@ begin;
 truncate app.invitation_retry_grants, app.invitation_response_history, app.invitations, app.invitation_batches, app.email_outbox, app.needs, app.sites,
   app.idempotency_records, app.session_barriers, app.admitted_sessions, app.donor_profiles, app.hospital_memberships, app.hospitals, app.user_accounts cascade;
 
-select plan(56);
+select plan(58);
 
 -- Ayudas ---------------------------------------------------------------------------------------------------------
 create function pg_temp.u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -96,20 +96,25 @@ select pg_temp.login(pg_temp.u(11));
 insert into res values ('list', api.list_own_invitations(50));
 select is((select j ->> 'kind' from res where label = 'list'), 'ok', 'el donante lista sus invitaciones');
 select is(jsonb_array_length((select j -> 'items' from res where label = 'list')), 2, 'solo ve las suyas (I1 e I3)');
-select is((select count(*)::int from jsonb_object_keys((select j -> 'items' -> 0 from res where label = 'list'))), 10,
-  'cada ítem tiene exactamente los diez campos del contrato (sin hashes, donor_id ni código)');
+select is((select count(*)::int from jsonb_object_keys((select j -> 'items' -> 0 from res where label = 'list'))), 11,
+  'cada ítem tiene exactamente los once campos del contrato (sin hashes, donor_id, código ni coordenadas)');
+select ok(not ((select j -> 'items' -> 0 from res where label = 'list') ?| array['coordinates', 'latitude', 'longitude']),
+  'el listado de invitaciones no expone coordenadas');
 select ok(exists (select 1 from jsonb_array_elements((select j -> 'items' from res where label = 'list')) e
   where e ->> 'invitationId' = pg_temp.iid(3)::text and e ->> 'instructions' like 'Si decides asistir, acude a la sede indicada%'),
   'sin instrucciones de la sede, usa el texto neutral');
 select ok(exists (select 1 from jsonb_array_elements((select j -> 'items' from res where label = 'list')) e
-  where e ->> 'invitationId' = pg_temp.iid(1)::text and e ->> 'instructions' = 'Presentarse en recepción.' and e ->> 'hospitalName' = 'Hospital B Uno'),
-  'usa las instrucciones públicas de la sede y el nombre público del hospital');
+  where e ->> 'invitationId' = pg_temp.iid(1)::text and e ->> 'instructions' = 'Presentarse en recepción.' and e ->> 'hospitalName' = 'Hospital B Uno' and e ->> 'publicAddress' = 'Cercado de Lima'),
+  'usa las instrucciones públicas de la sede, la dirección pública y el nombre público del hospital');
 select is(api.list_own_invitations(0) ->> 'kind', 'invalid', 'límite fuera de rango: invalid');
 insert into res values ('page1', api.list_own_invitations(1));
 select ok((select j -> 'next' from res where label = 'page1') is not null, 'con límite 1 hay página siguiente');
 select is(api.list_own_invitations(1, (select (j -> 'next' ->> 'createdAt')::timestamptz from res where label = 'page1'),
   (select (j -> 'next' ->> 'id')::uuid from res where label = 'page1')) -> 'next', 'null'::jsonb, 'la segunda página es la última');
 select is(api.get_own_invitation(pg_temp.iid(1)) ->> 'kind', 'ok', 'lee su invitación');
+select ok((api.get_own_invitation(pg_temp.iid(1)) -> 'invitation' ->> 'publicAddress') = 'Cercado de Lima'
+  and not ((api.get_own_invitation(pg_temp.iid(1)) -> 'invitation') ?| array['coordinates', 'latitude', 'longitude']),
+  'get_own_invitation incluye publicAddress y excluye coordenadas');
 select is(api.get_own_invitation(pg_temp.iid(2)) ->> 'kind', 'not_found', 'la invitación de otro donante es 404');
 select is(api.get_own_invitation(gen_random_uuid()) ->> 'kind', 'not_found', 'una inexistente es 404');
 select pg_temp.login(pg_temp.u(1), 'aal2');

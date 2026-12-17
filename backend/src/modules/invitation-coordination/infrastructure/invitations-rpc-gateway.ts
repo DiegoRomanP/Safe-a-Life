@@ -45,10 +45,11 @@ function parseNeedResponse(value: unknown): ConfirmedResponse | OpaqueResponse {
 
 export const parseItem = (value: unknown): InvitationItem => {
   const row = closedRecord(value, [
-    'invitationId', 'hospitalName', 'publicSiteName', 'requiredBloodType', 'urgency', 'instructions', 'expiresAt', 'validity', 'delivery', 'response',
+    'invitationId', 'hospitalName', 'publicSiteName', 'publicAddress', 'requiredBloodType', 'urgency', 'instructions', 'expiresAt', 'validity', 'delivery', 'response',
   ]);
   return Object.freeze({
     invitationId: asString(row.invitationId), hospitalName: asString(row.hospitalName), publicSiteName: asString(row.publicSiteName),
+    publicAddress: asString(row.publicAddress),
     requiredBloodType: oneOf(row.requiredBloodType, BLOOD_TYPES), urgency: oneOf(row.urgency, URGENCIES), instructions: asString(row.instructions),
     expiresAt: asString(row.expiresAt), validity: oneOf(row.validity, VALIDITY), delivery: oneOf(row.delivery, DELIVERY), response: oneOf(row.response, RESPONSE),
   });
@@ -169,7 +170,7 @@ export function createInvitationsRpcGateway(rpc: RpcInvoker, technical: RpcInvok
     async previewAction(tokenHash): Promise<ActionPreview> {
       const reply = await technical({ accessToken: null, name: 'get_invitation_action_preview', okKinds: ['ok'], args: { p_token_hash: tokenHash } });
       return Object.freeze({
-        hospitalName: asString(reply.hospitalName), publicSiteName: asString(reply.publicSiteName),
+        hospitalName: asString(reply.hospitalName), publicSiteName: asString(reply.publicSiteName), publicAddress: asString(reply.publicAddress),
         intendedAction: oneOf(reply.intendedAction, ['confirmar', 'rechazar'] as const), expiresAt: asString(reply.expiresAt),
       });
     },

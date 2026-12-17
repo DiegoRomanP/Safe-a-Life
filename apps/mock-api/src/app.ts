@@ -506,6 +506,7 @@ export function createApp(initialState: DemoState = createDemoState()) {
           invitationId: invitation.invitationId,
           hospitalName: invitation.hospitalName,
           publicSiteName: invitation.publicSiteName,
+          publicAddress: invitation.publicAddress,
           requiredBloodType: invitation.requiredBloodType,
           urgency: invitation.urgency,
           instructions: invitation.instructions,
@@ -538,7 +539,7 @@ export function createApp(initialState: DemoState = createDemoState()) {
       sendError(response, 404, 'RESOURCE_NOT_FOUND', 'El recurso no está disponible.');
       return;
     }
-    const { invitationId, hospitalName, publicSiteName, requiredBloodType, urgency,
+    const { invitationId, hospitalName, publicSiteName, publicAddress, requiredBloodType, urgency,
       instructions, delivery, response: currentResponse } = invitation;
     response.json({
       data: {
@@ -546,6 +547,7 @@ export function createApp(initialState: DemoState = createDemoState()) {
           invitationId,
           hospitalName,
           publicSiteName,
+          publicAddress,
           requiredBloodType,
           urgency,
           instructions,

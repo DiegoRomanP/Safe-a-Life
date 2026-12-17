@@ -232,6 +232,7 @@ describe('Verificacion de seguridad — Laboratorios 1-3 y OWASP Top 10', () => 
     const rendered = renderTemplate('invitacion', {
       hospitalName: '<script>alert(1)</script>',
       sitePublicName: 'Sede "<img src=x onerror=alert(1)>"',
+      publicAddress: 'Av. "<svg onload=alert(1)>"',
       deadline: '2026-12-20',
       link: 'https://app.example.test/invitaciones#tokenvalido123456',
       rejectLink: 'https://app.example.test/invitaciones#tokenrechazo12345',
@@ -239,6 +240,8 @@ describe('Verificacion de seguridad — Laboratorios 1-3 y OWASP Top 10', () => 
     expect(rendered.html).not.toContain('<script>');
     expect(rendered.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(rendered.html).not.toContain('<img ');
+    expect(rendered.html).not.toContain('<svg ');
+    expect(rendered.html).toContain('&lt;svg onload=alert(1)&gt;');
 
     expect(SECURITY_HEADERS['Content-Security-Policy']).toBe("default-src 'none'; frame-ancestors 'none'");
     expect(SECURITY_HEADERS['X-Content-Type-Options']).toBe('nosniff');
@@ -306,6 +309,7 @@ describe('Verificacion de seguridad — Laboratorios 1-3 y OWASP Top 10', () => 
     const erb = renderTemplate('invitacion', {
       hospitalName: '<%= 7*7 %>',
       sitePublicName: '${7*7}',
+      publicAddress: '#{7*7}',
       deadline: '2026-12-20',
       link: 'https://app.example.test/invitaciones#tokenvalido123456',
       rejectLink: 'https://app.example.test/invitaciones#tokenrechazo12345',
@@ -317,6 +321,7 @@ describe('Verificacion de seguridad — Laboratorios 1-3 y OWASP Top 10', () => 
 
     expect(erb.html).toContain('&lt;%= 7*7 %&gt;');
     expect(erb.html).toContain('${7*7}');
+    expect(erb.html).toContain('#{7*7}');
     expect(erb.html).not.toContain('49');
     expect(erb.text).not.toContain('49');
     expect(jinja.html).toContain('{{7*7}}');

@@ -140,6 +140,12 @@ describe('procesamiento del outbox', () => {
       ['sin destinatario en ninguna parte', () => message({ payload: { token: TOKEN } })],
       ['de una clave desconocida', () => message({ sealedPayload: 'v1.k9.AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA.AAAA' })],
       ['sin los datos que exige la plantilla', () => message({ kind: 'invitacion', payload: { recipient: 'd@example.test', token: TOKEN } })],
+      ['invitación sin publicAddress en display ni payload', () => message({
+        kind: 'invitacion',
+        recipient: 'donante@example.test',
+        display: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno' } as never,
+        payload: { token: TOKEN, rejectToken: `${TOKEN}rechazo` },
+      })],
       ['con un token inválido para el enlace', () => message({ payload: { recipient: 'd@example.test', token: 'corto' } })],
     ])('%s se registra como permanente sin llamar al proveedor', async (_label, build) => {
       const { processor, recorded, sender } = harness([build()]);
@@ -235,7 +241,7 @@ describe('procesamiento del outbox', () => {
         kind: 'invitacion',
         recipient: 'donante@example.test',
         notAfter: '2026-12-18T00:16:00.000Z',
-        display: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno' },
+        display: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno', publicAddress: 'Av. Alfonso Ugarte 825, Cercado de Lima' },
         payload: { token: TOKEN, rejectToken: `${TOKEN}rechazo` },
       }),
     ], { sender });
@@ -246,11 +252,13 @@ describe('procesamiento del outbox', () => {
     expect(sent?.subject).not.toContain(TOKEN);
     expect(sent?.text).toContain(`Sí, quiero asistir: https://app.example.test/invitaciones#${TOKEN}`);
     expect(sent?.text).toContain(`No podré asistir: https://app.example.test/invitaciones#${TOKEN}rechazo`);
+    expect(sent?.text).toContain('Sede: Sede Central Uno — Av. Alfonso Ugarte 825, Cercado de Lima');
     expect(sent?.text).toContain('17 dic 2026, 19:16 · Lima, UTC−5');
     expect(sent?.html).toContain(`href="https://app.example.test/invitaciones#${TOKEN}"`);
     expect(sent?.html).toContain('>Sí, quiero asistir</a>');
     expect(sent?.html).toContain(`href="https://app.example.test/invitaciones#${TOKEN}rechazo"`);
     expect(sent?.html).toContain('>No podré asistir</a>');
+    expect(sent?.html).toContain('<p>Sede: Sede Central Uno — Av. Alfonso Ugarte 825, Cercado de Lima</p>');
     expect(sent?.html).toContain('17 dic 2026, 19:16 · Lima, UTC−5');
   });
 

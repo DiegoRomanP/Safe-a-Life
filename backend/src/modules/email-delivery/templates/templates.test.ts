@@ -6,7 +6,7 @@ const TOKEN = 'tok_canario_abcdefghijklmnop0123456789';
 const LINK = `https://app.example.test/invitaciones#${TOKEN}`;
 
 const SAMPLES: { readonly [K in EmailKind]: Parameters<typeof renderTemplate<K>>[1] } = {
-  invitacion: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno', deadline: '14 oct 2026, 07:00 · Lima, UTC−5', link: LINK, rejectLink: `https://app.example.test/invitaciones#${TOKEN}rechazo` },
+  invitacion: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno', publicAddress: 'Av. Alfonso Ugarte 825, Cercado de Lima', deadline: '14 oct 2026, 07:00 · Lima, UTC−5', link: LINK, rejectLink: `https://app.example.test/invitaciones#${TOKEN}rechazo` },
   verificacion_email: { link: LINK },
   alta_asistida: { hospitalName: 'Hospital Demo Uno', link: LINK },
   cambio_email: { link: LINK },
@@ -34,7 +34,7 @@ describe('plantillas de correo', () => {
     expect(all).not.toMatch(/latitud|longitud|-12\.\d|kil[oó]metro|distancia|paciente|cirug|transfusi[oó]n segura|reconocimiento/i);
   });
 
-  it('la invitación aclara que confirmar es una intención y solo menciona hospital, sede y plazo', () => {
+  it('la invitación aclara que confirmar es una intención y solo menciona hospital, sede, dirección pública y plazo', () => {
     const email = renderTemplate('invitacion', SAMPLES.invitacion);
 
     expect(email.text).toContain(INTENT_NOTICE);
@@ -45,6 +45,8 @@ describe('plantillas de correo', () => {
     expect(email.text).toContain('en la sede');
     expect(email.text).toContain('Hospital Demo Uno');
     expect(email.text).toContain('Sede Central Uno');
+    expect(email.text).toContain('Sede: Sede Central Uno — Av. Alfonso Ugarte 825, Cercado de Lima');
+    expect(email.html).toContain('<p>Sede: Sede Central Uno — Av. Alfonso Ugarte 825, Cercado de Lima</p>');
     expect(email.text).toContain('14 oct 2026, 07:00 · Lima, UTC−5');
   });
 
@@ -69,12 +71,19 @@ describe('plantillas de correo', () => {
     expect(email.html).not.toContain(`>${rejectLink}</a>`);
   });
 
-  it('escapa el HTML de los datos (hospital, sede y etiquetas de enlaces/botones) para evitar inyección', () => {
-    const email = renderTemplate('invitacion', { ...SAMPLES.invitacion, hospitalName: '<script>alert(1)</script>', sitePublicName: 'A & "B"' });
+  it('escapa el HTML de los datos (hospital, sede, dirección y etiquetas de enlaces/botones) para evitar inyección', () => {
+    const email = renderTemplate('invitacion', {
+      ...SAMPLES.invitacion,
+      hospitalName: '<script>alert(1)</script>',
+      sitePublicName: 'A & "B"',
+      publicAddress: 'Av. <svg onload=alert(1)> & "C"',
+    });
 
     expect(email.html).not.toContain('<script>');
+    expect(email.html).not.toContain('<svg');
     expect(email.html).toContain('&lt;script&gt;');
     expect(email.html).toContain('A &amp; &quot;B&quot;');
+    expect(email.html).toContain('Av. &lt;svg onload=alert(1)&gt; &amp; &quot;C&quot;');
 
     const composed = compose(
       'Prueba',

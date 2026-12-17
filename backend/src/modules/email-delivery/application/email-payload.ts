@@ -15,6 +15,7 @@ export type EmailPayload = Readonly<{
   rejectToken?: string;
   hospitalName?: string;
   sitePublicName?: string;
+  publicAddress?: string;
   deadline?: string;
   intent?: RecoveryIntent;
 }>;
@@ -28,7 +29,7 @@ const ROUTE: Readonly<Record<EmailKind, ActionRoute>> = Object.freeze({
   invitacion_admin: '/invitacion-administrador',
 });
 
-const KEYS = ['recipient', 'token', 'rejectToken', 'hospitalName', 'sitePublicName', 'deadline', 'intent'] as const;
+const KEYS = ['recipient', 'token', 'rejectToken', 'hospitalName', 'sitePublicName', 'publicAddress', 'deadline', 'intent'] as const;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
 const isRecoveryIntent = (value: unknown): value is RecoveryIntent =>
   typeof value === 'string' && (RECOVERY_INTENTS as readonly string[]).includes(value);
@@ -51,8 +52,8 @@ export function openEmailPayload(keyring: OutboxKeyring, outboxId: string, seale
   if (!Object.keys(record).every((key) => (KEYS as readonly string[]).includes(key))) throw new SealedPayloadError();
   if (typeof record.token !== 'string') throw new SealedPayloadError();
   if (record.rejectToken !== undefined && typeof record.rejectToken !== 'string') throw new SealedPayloadError();
-  for (const key of ['recipient', 'hospitalName', 'sitePublicName', 'deadline'] as const) {
-    if (record[key] !== undefined && (typeof record[key] !== 'string' || (record[key] as string).length > 300)) throw new SealedPayloadError();
+  for (const key of ['recipient', 'hospitalName', 'sitePublicName', 'publicAddress', 'deadline'] as const) {
+    if (record[key] !== undefined && (typeof record[key] !== 'string' || (record[key] as string).trim().length === 0 || (record[key] as string).length > 300)) throw new SealedPayloadError();
   }
   if (record.recipient !== undefined && !EMAIL.test(record.recipient as string)) throw new SealedPayloadError();
   if (record.intent !== undefined && !isRecoveryIntent(record.intent)) throw new SealedPayloadError();
@@ -60,7 +61,7 @@ export function openEmailPayload(keyring: OutboxKeyring, outboxId: string, seale
 }
 
 /** Datos de presentación que el reclamo trae de la base al enviar (solo `invitacion`): siempre vigentes, nunca sellados. */
-export type EmailContext = Readonly<{ display?: Readonly<{ hospitalName: string; sitePublicName: string }>; notAfter?: string }>;
+export type EmailContext = Readonly<{ display?: Readonly<{ hospitalName: string; sitePublicName: string; publicAddress: string }>; notAfter?: string }>;
 
 /** Arma el correo de un tipo a partir de su payload; lanza `SealedPayloadError` si falta algún dato requerido. */
 export function renderEmail(kind: EmailKind, payload: EmailPayload, appPublicUrl: string, context: EmailContext = {}): RenderedEmail {
@@ -75,15 +76,16 @@ export function renderEmail(kind: EmailKind, payload: EmailPayload, appPublicUrl
   } catch {
     throw new SealedPayloadError();
   }
-  const need = <T>(value: T | undefined): T => {
-    if (value === undefined) throw new SealedPayloadError();
+  const need = (value: string | undefined): string => {
+    if (value === undefined || value.trim().length === 0) throw new SealedPayloadError();
     return value;
   };
   switch (kind) {
     case 'invitacion':
       return renderTemplate('invitacion', {
-        hospitalName: need(payload.hospitalName ?? context.display?.hospitalName),
-        sitePublicName: need(payload.sitePublicName ?? context.display?.sitePublicName),
+        hospitalName: need(context.display?.hospitalName ?? payload.hospitalName),
+        sitePublicName: need(context.display?.sitePublicName ?? payload.sitePublicName),
+        publicAddress: need(context.display?.publicAddress ?? payload.publicAddress),
         deadline: need(payload.deadline ?? (context.notAfter === undefined ? undefined : formatDeadline(context.notAfter))),
         link, rejectLink,
       });

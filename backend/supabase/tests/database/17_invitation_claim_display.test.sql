@@ -1,8 +1,8 @@
 begin;
--- F6-5a: el reclamo del worker añade `display` (hospital y sede públicos) solo a las invitaciones. Todo se revierte con el rollback.
+-- Slice 7a (supera 20261022070000): el reclamo del worker añade `display` (hospital, sede y dirección pública, sin coordenadas) solo a las invitaciones. Todo se revierte con el rollback.
 truncate app.invitation_response_history, app.invitations, app.invitation_batches, app.email_outbox, app.needs, app.sites,
   app.donor_profiles, app.hospital_memberships, app.hospitals, app.user_accounts cascade;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'worker-e@example.test'),
@@ -36,7 +36,9 @@ create temp table res as select api.worker_claim_due_outbox(10) as j;
 select is((select j ->> 'kind' from res), 'ok', 'el worker reclama el lote');
 select is((select count(*)::int from res, jsonb_array_elements(j -> 'items')), 2, 'reclama ambas filas');
 select is((select e -> 'display' from res, jsonb_array_elements(j -> 'items') e where e ->> 'kind' = 'invitacion'),
-  '{"hospitalName": "Hospital E Uno", "sitePublicName": "Sede E Uno"}'::jsonb, 'la invitación trae solo los nombres públicos de hospital y sede');
+  '{"hospitalName": "Hospital E Uno", "sitePublicName": "Sede E Uno", "publicAddress": "Cercado de Lima"}'::jsonb, 'la invitación trae solo hospital, sede y dirección pública');
+select ok(not ((select e -> 'display' from res, jsonb_array_elements(j -> 'items') e where e ->> 'kind' = 'invitacion') ?| array['coordinates', 'latitude', 'longitude', 'siteLatitude', 'siteLongitude', 'siteAddress']),
+  'display de invitación no expone coordenadas ni claves retiradas');
 select ok((select not (e ? 'display') from res, jsonb_array_elements(j -> 'items') e where e ->> 'kind' = 'recuperacion'), 'los demás tipos no traen display');
 select is((select e ->> 'recipient' from res, jsonb_array_elements(j -> 'items') e where e ->> 'kind' = 'invitacion'), 'donante-e@example.test', 'el destinatario sigue saliendo de auth.users');
 reset role;

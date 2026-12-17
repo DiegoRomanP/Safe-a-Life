@@ -4,7 +4,7 @@ import type { RpcCall, RpcInvoker } from '../../../shared/persistence/rpc-invoke
 import { createInvitationsRpcGateway, parseItem } from './invitations-rpc-gateway.js';
 
 const ITEM = {
-  invitationId: '50000000-0000-4000-8000-000000000001', hospitalName: 'H', publicSiteName: 'S', requiredBloodType: 'A_POS', urgency: 'Normal',
+  invitationId: '50000000-0000-4000-8000-000000000001', hospitalName: 'H', publicSiteName: 'S', publicAddress: 'Av. Demo 123', requiredBloodType: 'A_POS', urgency: 'Normal',
   instructions: 'i', expiresAt: '2026-10-02T18:00:00Z', validity: 'activa', delivery: 'entregada', response: 'sin_respuesta',
 };
 
@@ -16,8 +16,14 @@ function harness(reply: Record<string, unknown>) {
 }
 
 describe('parseItem (guard cerrado)', () => {
-  it('acepta los diez campos del contrato', () => expect(parseItem(ITEM)).toEqual(ITEM));
-  it.each([['hashes u otros campos', { ...ITEM, confirm_token_hash: 'x' }], ['valor fuera del catálogo', { ...ITEM, validity: 'otra' }], ['falta un campo', { ...ITEM, instructions: undefined }]])(
+  it('acepta los once campos del contrato', () => expect(parseItem(ITEM)).toEqual(ITEM));
+  it.each([
+    ['hashes u otros campos', { ...ITEM, confirm_token_hash: 'x' }],
+    ['coordenadas', { ...ITEM, coordinates: { latitude: -12.04, longitude: -77.04 } }],
+    ['valor fuera del catálogo', { ...ITEM, validity: 'otra' }],
+    ['falta un campo', { ...ITEM, instructions: undefined }],
+    ['falta publicAddress', { ...ITEM, publicAddress: undefined }],
+  ])(
     'rechaza %s', (_label, value) => expect(() => parseItem(value)).toThrow(PersistenceError),
   );
 });
@@ -46,9 +52,15 @@ describe('gateway de invitaciones', () => {
   });
 
   it('las rutas de token llaman con el hash y la sesión técnica', async () => {
-    const { calls, gateway } = harness({ kind: 'ok', hospitalName: 'H', publicSiteName: 'S', intendedAction: 'confirmar', expiresAt: 't' });
-    await gateway.previewAction('a'.repeat(64));
+    const { calls, gateway } = harness({ kind: 'ok', hospitalName: 'H', publicSiteName: 'S', publicAddress: 'Av. Demo 123', intendedAction: 'confirmar', expiresAt: 't' });
+    const preview = await gateway.previewAction('a'.repeat(64));
     expect(calls[0]).toMatchObject({ accessToken: 'tecnica', name: 'get_invitation_action_preview', args: { p_token_hash: 'a'.repeat(64) } });
+    expect(preview).toEqual({ hospitalName: 'H', publicSiteName: 'S', publicAddress: 'Av. Demo 123', intendedAction: 'confirmar', expiresAt: 't' });
+  });
+
+  it('previewAction exige publicAddress como string', async () => {
+    const { gateway } = harness({ kind: 'ok', hospitalName: 'H', publicSiteName: 'S', intendedAction: 'confirmar', expiresAt: 't' });
+    await expect(gateway.previewAction('a'.repeat(64))).rejects.toThrow(PersistenceError);
   });
 });
 

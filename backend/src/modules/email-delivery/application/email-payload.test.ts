@@ -33,16 +33,16 @@ describe('payload cifrado del correo', () => {
     expect(renderEmail('cambio_email', base, 'https://app.example.test').text).toContain('/cambiar-correo#');
     expect(renderEmail('alta_asistida', { ...base, hospitalName: 'H' }, 'https://app.example.test').text).toContain('/activar-cuenta#');
     expect(renderEmail('invitacion_admin', { ...base, hospitalName: 'H' }, 'https://app.example.test').text).toContain('/invitacion-administrador#');
-    expect(renderEmail('invitacion', { ...base, rejectToken: `${TOKEN}rechazo`, hospitalName: 'H', sitePublicName: 'S', deadline: 'mañana' }, 'https://app.example.test').text).toContain('/invitaciones#');
+    expect(renderEmail('invitacion', { ...base, rejectToken: `${TOKEN}rechazo`, hospitalName: 'H', sitePublicName: 'S', publicAddress: 'Av. Demo 123', deadline: 'mañana' }, 'https://app.example.test').text).toContain('/invitaciones#');
     expect(() => renderEmail('invitacion', base, 'https://app.example.test')).toThrow(SealedPayloadError);
     expect(() => renderEmail('alta_asistida', base, 'https://app.example.test')).toThrow(SealedPayloadError);
   });
 
   describe('invitación al donante (dos tokens)', () => {
     const invitation = { token: TOKEN, rejectToken: `${TOKEN}rechazo` };
-    const context = { display: { hospitalName: 'Hospital Demo', sitePublicName: 'Sede Central' }, notAfter: '2026-10-14T12:00:00.000Z' };
+    const context = { display: { hospitalName: 'Hospital Demo', sitePublicName: 'Sede Central', publicAddress: 'Av. Central 100' }, notAfter: '2026-10-14T12:00:00.000Z' };
 
-    it('arma dos enlaces y toma hospital, sede y plazo en hora de Lima desde el contexto del reclamo', () => {
+    it('arma dos enlaces y toma hospital, sede, dirección pública y plazo en hora de Lima desde el contexto del reclamo', () => {
       const email = renderEmail('invitacion', invitation, 'https://app.example.test', context);
 
       expect(email.text).toContain(`Sí, quiero asistir: https://app.example.test/invitaciones#${TOKEN}`);
@@ -53,6 +53,8 @@ describe('payload cifrado del correo', () => {
       expect(email.html).toContain('>No podré asistir</a>');
       expect(email.text).toContain('Hospital Demo');
       expect(email.text).toContain('Sede Central');
+      expect(email.text).toContain('Av. Central 100');
+      expect(email.html).toContain('Av. Central 100');
       expect(email.text).toContain('14 oct 2026, 07:00 · Lima, UTC−5');
     });
 
@@ -90,9 +92,16 @@ describe('payload cifrado del correo', () => {
       expect(() => renderEmail('recuperacion', invitation, 'https://app.example.test')).toThrow(SealedPayloadError);
     });
 
-    it('el payload sellado admite rejectToken y rechaza claves desconocidas', () => {
+    it('el payload sellado admite rejectToken y publicAddress, y rechaza claves desconocidas o publicAddress vacío', () => {
       const sealed = sealEmailPayload(KEYRING, ID, invitation);
       expect(openEmailPayload(KEYRING, ID, sealed)).toEqual(invitation);
+      const withAddress = { ...invitation, publicAddress: 'Av. Demo 456' };
+      expect(openEmailPayload(KEYRING, ID, sealEmailPayload(KEYRING, ID, withAddress))).toEqual(withAddress);
+      expect(() => openEmailPayload(KEYRING, ID, sealPayload(KEYRING, JSON.stringify({ ...invitation, publicAddress: '' }), ID))).toThrow(SealedPayloadError);
+      expect(() => openEmailPayload(KEYRING, ID, sealPayload(KEYRING, JSON.stringify({ ...invitation, publicAddress: '   ' }), ID))).toThrow(SealedPayloadError);
+      expect(() => openEmailPayload(KEYRING, ID, sealPayload(KEYRING, JSON.stringify({ ...invitation, publicAddress: 123 }), ID))).toThrow(SealedPayloadError);
+      expect(() => renderEmail('invitacion', { ...invitation, hospitalName: 'H', sitePublicName: 'S', deadline: 'mañana' }, 'https://app.example.test')).toThrow(SealedPayloadError);
+      expect(() => renderEmail('invitacion', invitation, 'https://app.example.test', { ...context, display: { hospitalName: 'H', sitePublicName: 'S', publicAddress: '' } })).toThrow(SealedPayloadError);
       expect(() => openEmailPayload(KEYRING, ID, sealPayload(KEYRING, JSON.stringify({ token: TOKEN, otro: 'x' }), ID))).toThrow(SealedPayloadError);
     });
   });
