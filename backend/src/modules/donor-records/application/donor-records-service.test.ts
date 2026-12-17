@@ -194,7 +194,7 @@ describe('verificación de un autorregistro: contraseña pendiente', () => {
     await service.verifyEmail(TOKEN, 'ip');
 
     expect(calls).toEqual(['revokeAllSessions', 'passwordSetup:u-nuevo']);
-    expect(seen.sealed).toEqual([[OUTBOX, { recipient: 'ana@example.test', token: TOKEN }]]);
+    expect(seen.sealed).toEqual([[OUTBOX, { recipient: 'ana@example.test', token: TOKEN, intent: 'password_setup' }]]);
     expect(seen.links[0]).toEqual({ tokenHash: hashToken(TOKEN), outboxId: OUTBOX, sealed: 'v1.k1.cifrado' });
     expect(JSON.stringify(seen.links)).not.toContain(TOKEN);
   });

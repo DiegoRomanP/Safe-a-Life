@@ -24,10 +24,16 @@ import { newPasswordError, PASSWORD_HINT } from '../validation.js';
 // y las etiquetas concuerdan con «enlace».
 const resetCopy: TokenStatusCopy = {
   ...defaultTokenStatusCopy,
-  used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
+  used: {
+    ...defaultTokenStatusCopy.used,
+    title: 'Enlace para restablecer la contraseña ya utilizado',
+    badge: 'Usado',
+    detail: 'Este enlace ya se usó. Si ya cambiaste tu contraseña, ingresa con ella; si no, solicita otro enlace.',
+  },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'Solicita un nuevo enlace de recuperación para continuar. Si ya cambiaste tu contraseña, ingresa con ella.',
+    title: 'Enlace para restablecer la contraseña no disponible',
+    detail: 'Este enlace ya no permite continuar. Si ya cambiaste tu contraseña, ingresa con ella; si no, solicita otro enlace.',
   },
 };
 

@@ -178,13 +178,18 @@ export function CreateNeedPage() {
                 {hoursValid ? `Vence: ${formatDateTime(new Date(openedAt + Number(hours) * 3_600_000).toISOString())}` : ''}
               </p>
             </div>
-            <div className="flex flex-wrap justify-end gap-3">
-              <Button type="submit" name="modo" value="borrador" variant="secondary">
-                Guardar borrador
-              </Button>
-              <Button type="submit" name="modo" value="activar">
-                Publicar e invitar
-              </Button>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button type="submit" name="modo" value="borrador" variant="secondary" aria-describedby="borrador-nota">
+                  Guardar borrador
+                </Button>
+                <Button type="submit" name="modo" value="activar">
+                  Publicar e invitar
+                </Button>
+              </div>
+              <p id="borrador-nota" className="text-sm text-muted sm:text-right">
+                Guardar borrador guarda una necesidad completa sin publicarla; no se puede editar después.
+              </p>
             </div>
           </form>
         </Card>

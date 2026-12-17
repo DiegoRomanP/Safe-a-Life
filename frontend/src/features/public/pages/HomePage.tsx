@@ -27,9 +27,9 @@ export function HomePage() {
             proceso protegido y sin contacto con pacientes.
           </p>
           <div className="flex flex-wrap gap-3">
-            <LinkButton to="/registro">Crear cuenta de donante</LinkButton>
+            <LinkButton to="/registro">Crear cuenta</LinkButton>
             <LinkButton to="/activar-cuenta" variant="ghost">
-              Reclamar alta asistida
+              Activar cuenta con enlace del hospital
             </LinkButton>
           </div>
         </section>

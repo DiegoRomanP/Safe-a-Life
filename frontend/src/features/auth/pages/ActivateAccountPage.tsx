@@ -7,29 +7,61 @@ import { apiRequest } from '../../../lib/api/http.js';
 import { PasswordClaimForm } from '../components/PasswordClaimForm.js';
 import { AuthCard, AuthShell } from '../components/AuthShell.js';
 import { DevStatusPicker } from '../components/DevStatusPicker.js';
-import { TokenStatusView, type TokenStatus } from '../components/TokenStatusView.js';
+import {
+  defaultTokenStatusCopy,
+  TokenStatusView,
+  type TokenStatus,
+  type TokenStatusCopy,
+} from '../components/TokenStatusView.js';
 import { useLinkPreview } from '../tokenStatus.js';
 import { useFragmentToken } from '../useFragmentToken.js';
+
+const activationCopy: TokenStatusCopy = {
+  used: {
+    ...defaultTokenStatusCopy.used,
+    badge: 'Usado',
+    detail:
+      'Este enlace ya fue usado y no admite cambios. Si ya activaste tu cuenta, ingresa; si no, pide al hospital un enlace nuevo.',
+  },
+  expired: {
+    ...defaultTokenStatusCopy.expired,
+    title: 'Enlace vencido',
+    detail:
+      'Este enlace ya no está vigente: cada enlace vence en 24 horas y es de un solo uso. Pide al hospital un enlace nuevo para activar tu cuenta.',
+  },
+  invalid: {
+    ...defaultTokenStatusCopy.invalid,
+    detail: 'Revisa que hayas abierto el enlace completo del correo o pide uno nuevo al hospital.',
+  },
+};
 
 // AUTH-03 Reclamar cuenta asistida (`/activar-cuenta#token`, contenido de
 // Penpot «SaL» con estilo «+»). Abrir la vista nunca consume el token; el estado
 // del enlace se comprueba al abrir (getAssistedActivationPreview) y al reclamar (claimAssistedRegistration).
 export function ActivateAccountPage() {
-  const { token } = useFragmentToken();
+  const { token, malformed } = useFragmentToken();
+  const hasLinkAttempt = Boolean(token || malformed);
   const [status, setStatus] = useState<TokenStatus>(token ? 'valid' : 'invalid');
+  const [devStatus, setDevStatus] = useState<TokenStatus | null>(null);
   useLinkPreview(token ? `/assisted-activation-actions/${encodeURIComponent(token)}` : null, setStatus);
   const [step, setStep] = useState<'preview' | 'password'>('preview');
   // Un token nuevo (otro enlace en la misma pestaña) se comprueba desde cero.
-  const [checkedToken, setCheckedToken] = useState(token);
-  if (checkedToken !== token) {
-    setCheckedToken(token);
+  const linkKey = `${token ?? ''}:${malformed}`;
+  const [checkedKey, setCheckedKey] = useState(linkKey);
+  if (checkedKey !== linkKey) {
+    setCheckedKey(linkKey);
     setStatus(token ? 'valid' : 'invalid');
+    setDevStatus(null);
     setStep('preview');
   }
 
+  const showGuide = !hasLinkAttempt && devStatus === null;
+  const pickerValue = hasLinkAttempt ? status : devStatus;
+  const effectiveStatus = hasLinkAttempt ? status : (devStatus ?? 'invalid');
+
   return (
     <AuthShell
-      asideTitle="Reclamar cuenta asistida"
+      asideTitle="Activa tu cuenta de donante"
       asideDetail="La dirección no muestra ni registra el valor del token."
       asideContent={
         <div className="flex flex-col gap-3">
@@ -37,7 +69,7 @@ export function ActivateAccountPage() {
           <ul className="flex list-disc flex-col gap-2 pl-5 text-white/85">
             <li>Usa un enlace enviado por el hospital autorizado.</li>
             <li>No compartas este enlace con otras personas.</li>
-                      </ul>
+          </ul>
         </div>
       }
       asideFooter={
@@ -49,19 +81,59 @@ export function ActivateAccountPage() {
       <div className="flex w-full max-w-[790px] flex-col items-center gap-6">
         {import.meta.env.DEV && (
           <DevStatusPicker
-            value={status}
+            value={pickerValue}
             onChange={(next) => {
-              setStatus(next);
+              if (hasLinkAttempt) setStatus(next);
+              else setDevStatus(next);
               setStep('preview');
             }}
           />
         )}
-        <TokenStatusView
-          status={status}
-          validContent={step === 'preview' || !token ? <ValidInvitation onContinue={() => setStep('password')} /> : <ClaimPassword token={token} onLinkProblem={setStatus} />}
-        />
+        {showGuide ? (
+          <ActivationGuide />
+        ) : (
+          <TokenStatusView
+            status={effectiveStatus}
+            copy={activationCopy}
+            validContent={
+              step === 'preview' || !token ? (
+                <ValidInvitation onContinue={() => setStep('password')} />
+              ) : (
+                <ClaimPassword token={token} onLinkProblem={setStatus} />
+              )
+            }
+          />
+        )}
       </div>
     </AuthShell>
+  );
+}
+
+function ActivationGuide() {
+  return (
+    <AuthCard labelledBy="activar-guia-titulo" className="max-w-[640px]">
+      <Badge tone="info" className="self-start">
+        Activación por correo
+      </Badge>
+      <div className="flex flex-col gap-2">
+        <h1 id="activar-guia-titulo" className="text-3xl font-bold text-ink">
+          Activa tu cuenta con el enlace del hospital
+        </h1>
+        <p className="text-muted">
+          El enlace te lo envía por correo electrónico el hospital autorizado que inició tu registro.
+        </p>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
+          <li>El enlace vence en 24 horas y sirve una sola vez.</li>
+          <li>Si no lo tienes o ya venció, pídelo al hospital que te contactó.</li>
+        </ul>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <LinkButton to="/ingresar">Ya activé mi cuenta: Ingresar</LinkButton>
+        <LinkButton to="/" variant="ghost">
+          Volver a inicio
+        </LinkButton>
+      </div>
+    </AuthCard>
   );
 }
 
@@ -77,7 +149,8 @@ function ValidInvitation({ onContinue }: { onContinue: () => void }) {
         </h1>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
           <li>Solo ahora crearás tu contraseña y completarás tu perfil.</li>
-          <li>El enlace se usa una sola vez; el token no se muestra.</li>
+          <li>Este enlace vence en 24 h y sirve una sola vez.</li>
+          <li>El token no se muestra.</li>
         </ul>
       </div>
       <div>

@@ -92,12 +92,14 @@ function InvitationDetail({ invitation, refreshing, onReload }: InvitationDetail
         </div>
         <hr className="border-line" />
         <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-[120px_minmax(0,1fr)]">
+          <dt className="text-sm font-semibold text-muted">Dirección</dt>
+          <dd className="break-words text-ink">{invitation.publicAddress}</dd>
           <dt className="text-sm font-semibold text-muted">Plazo</dt>
           <dd className="text-ink">{formatDateTime(invitation.expiresAt)}</dd>
           <dt className="text-sm font-semibold text-muted">Componente</dt>
           <dd className="text-ink">Glóbulos rojos (RBC)</dd>
           <dt className="text-sm font-semibold text-muted">Instrucciones</dt>
-          <dd className="text-ink">{invitation.instructions}</dd>
+          <dd className="break-words text-ink">{invitation.instructions}</dd>
         </dl>
 
         <div aria-live="polite" className="live-slot">

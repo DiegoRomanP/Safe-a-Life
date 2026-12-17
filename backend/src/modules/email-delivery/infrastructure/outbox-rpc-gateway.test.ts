@@ -21,10 +21,12 @@ describe('parseClaimed (guard cerrado)', () => {
     expect(parseClaimed(ROW)).toEqual(ROW);
   });
 
-  it('acepta `display` solo con hospital y sede, y rechaza claves de más', () => {
-    const display = { hospitalName: 'Hospital Demo', sitePublicName: 'Sede Central' };
+  it('acepta `display` solo con hospital, sede y dirección pública, y rechaza claves de más o faltantes', () => {
+    const display = { hospitalName: 'Hospital Demo', sitePublicName: 'Sede Central', publicAddress: 'Av. Demo 123' };
     expect(parseClaimed({ ...ROW, display })).toEqual({ ...ROW, display });
     expect(() => parseClaimed({ ...ROW, display: { ...display, siteLatitude: -12.04 } })).toThrow(PersistenceError);
+    expect(() => parseClaimed({ ...ROW, display: { ...display, coordinates: { latitude: -12.04, longitude: -77.04 } } })).toThrow(PersistenceError);
+    expect(() => parseClaimed({ ...ROW, display: { hospitalName: 'H', sitePublicName: 'S' } })).toThrow(PersistenceError);
     expect(() => parseClaimed({ ...ROW, display: { hospitalName: 'H' } })).toThrow(PersistenceError);
   });
 

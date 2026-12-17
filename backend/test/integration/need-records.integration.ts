@@ -503,15 +503,25 @@ describe('transitionOwnHospitalNeed', () => {
     expect(failures).toEqual([]);
   });
 
-  it('con el plazo vencido toda transición es 409, sea cual sea el estado almacenado', async () => {
+  it('con el plazo vencido solo borrador → cancelada es 200; el resto de combinaciones son 409', async () => {
     sql('delete from app.needs');
     const failures: string[] = [];
+    const past = '2026-10-12T12:00:00Z';
+    const now = new Date('2026-10-13T12:00:00Z');
     for (const stored of ['borrador', 'activa', 'meta_alcanzada'] as const) {
       for (const target of TARGETS) {
         const id = insertNeed(stored, { createdAt: "now() - interval '2 days'", expiresAt: "now() - interval '1 hour'" });
         const response = await admin1.send('PATCH', `${NEEDS}/${id}`, { body: { status: target } });
-        if (response.status !== 409) failures.push(`${stored} vencido → ${target}: esperado 409, recibido ${response.status}`);
-        expect(sql(`select status || '|' || version from app.needs where need_id = '${id}'`)).toBe(`${stored}|0`);
+        const expected = stored === 'borrador' && target === 'cancelada';
+        if (expected) {
+          if (response.status !== 200) failures.push(`${stored} vencido → ${target}: esperado 200, recibido ${response.status}`);
+          if (response.status === 200) expect(response.json.data.status).toBe('cancelada');
+          expect(sql(`select status || '|' || version from app.needs where need_id = '${id}'`)).toBe('cancelada|1');
+        } else {
+          if (response.status !== 409) failures.push(`${stored} vencido → ${target}: esperado 409, recibido ${response.status}`);
+          expect(sql(`select status || '|' || version from app.needs where need_id = '${id}'`)).toBe(`${stored}|0`);
+        }
+        expect(evaluateManualTransition(stored, past, now, target).ok).toBe(expected);
       }
     }
 

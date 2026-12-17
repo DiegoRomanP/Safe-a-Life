@@ -8,6 +8,7 @@ export async function fetchInvitationPreview(token: string): Promise<InvitationA
   const data = rec(dataOf(await apiRequest('GET', `/invitation-actions/${encodeURIComponent(token)}`)));
   return {
     hospitalName: str(data.hospitalName, 160), publicSiteName: str(data.publicSiteName, 160),
+    publicAddress: str(data.publicAddress, 240, 1),
     intendedAction: oneOf(data.intendedAction, ['confirmar', 'rechazar'] as const), expiresAt: str(data.expiresAt, 40),
   };
 }

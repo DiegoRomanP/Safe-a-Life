@@ -28,7 +28,7 @@ describe('DON-02 Mi perfil', () => {
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Mi perfil');
     expect(inputByLabel(view, 'Nombre')?.readOnly).toBe(true);
-    expect(inputByLabel(view, 'Correo')?.readOnly).toBe(true);
+    expect(inputByLabel(view, 'Correo electrónico')?.readOnly).toBe(true);
     expect(inputByLabel(view, 'Grupo declarado')?.value).toBe('A+');
   });
 
@@ -64,8 +64,7 @@ describe('DON-02 Mi perfil', () => {
     await settle();
     expect(view.querySelector('.live-slot')?.textContent).toContain('Cambios guardados');
     // Se guardó en el backend (PATCH con CSRF) y la vista volvió a leerlo.
-    // La guarda del área y la página leen el perfil; tras guardar, ambas lo vuelven a leer.
-    expect(api.requests).toEqual(['GET /donors/me/profile', 'GET /donors/me/profile', 'PATCH /donors/me/profile', 'GET /donors/me/profile', 'GET /donors/me/profile']);
+    expect(api.requests).toEqual(['GET /donors/me/profile', 'GET /donors/me/profile', 'PATCH /donors/me/profile', 'GET /donors/me/profile']);
     expect(api.profile).toMatchObject({ isAvailable: false, approximateLocation: { latitude: -12.091, longitude: -77.05 } });
   });
 
@@ -97,7 +96,7 @@ describe('DON-02 Mi perfil', () => {
     api.writeStatus = 401;
     save(view);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).toContain('Tu sesión terminó');
     expect(view.textContent).not.toContain(api.profile!.name);
   });

@@ -1,4 +1,5 @@
 import { ApiError } from '../demoApi.js';
+import { queryCache } from '../cache/query-cache.js';
 import { apiRequest } from './http.js';
 
 export type ActorRole = 'donante' | 'admin_hospitalario' | 'superadmin';
@@ -73,6 +74,7 @@ export async function fetchCurrentSession(): Promise<LoginResult | null> {
 }
 
 export async function deleteCurrentSession(csrfToken: string): Promise<void> {
+  queryCache.clear();
   await apiRequest('DELETE', '/auth/sessions/current', { csrfToken });
 }
 

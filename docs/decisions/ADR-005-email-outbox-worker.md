@@ -14,6 +14,12 @@ PASS con correcciones M1–M3 aplicadas.
 Enmendado el 2026-11-27 (decisión de la persona usuaria): punto 7, comodín
 `EMAIL_INBOX_ALLOWLIST='*'` para la demo.
 
+Enmendado el 2026-12-16 (decisión D1 de la persona usuaria y aprobación de
+`solution-architect`; ver
+[`2026-12-16-plan-correcciones-ux.md`](../plans/2026-12-16-plan-correcciones-ux.md)
+Slice 7): puntos 5 y 9, proyección pública `{hospitalName, sitePublicName,
+publicAddress}` en `display` para `kind='invitacion'` (sin coordenadas ni mapa).
+
 ## Fecha
 
 2026-10-12
@@ -70,11 +76,13 @@ adaptador falso. ADR-003 limita al worker a `EXECUTE` sobre RPC.
    un estado final o al vencer, `sealed_payload = NULL` (V7/AP-06). Enmienda
    (2026-10-22, F6, aprobación A4): el payload de `kind='invitacion'` contiene
    solo dos tokens, `{token, rejectToken}` (confirmar y rechazar, uno por acción),
-   sin destinatario (sale de `recipient_user_id`) ni datos de presentación. El
-   `claim` del worker (`worker_claim_due_outbox`) añade, solo para ese tipo, un
-   objeto `display` con hospital, sede, dirección y coordenadas de la sede
-   (`{hospitalName, sitePublicName, siteAddress, siteLatitude, siteLongitude}`)
-   leídos al enviar, de modo que siempre estén vigentes y no se guarden sellados.
+   sin destinatario (sale de `recipient_user_id`) ni datos de presentación.
+   Enmienda (2026-12-16, D1 / `solution-architect`, que supera la matriz
+   mínima previa de `20261022070000_invitation_claim_display.sql`): el `claim`
+   del worker (`worker_claim_due_outbox`) añade, solo para `kind='invitacion'`,
+   el objeto `display` con la proyección pública permitida
+   `{hospitalName, sitePublicName, publicAddress}` leída al enviar, de modo que
+   siempre esté vigente y no se guarde sellada (sin coordenadas ni mapa).
 6. **Worker (V13).** Proceso separado `src/worker.ts` con una identidad técnica
    de Supabase Auth (`WORKER_EMAIL`/`WORKER_PASSWORD`) y rol interno `worker` en
    `app.user_accounts`. Solo llama a las RPC DEFINER `worker_claim_due_outbox`,
@@ -112,12 +120,13 @@ adaptador falso. ADR-003 limita al worker a `EXECUTE` sobre RPC.
    convocatoria general, plazo, disclaimer académico y «confirmar = intención».
    Prohibido: datos de paciente, grupo del donante, ubicación del donante, distancia,
    reconocimientos y promesas de seguridad transfusional. Enmienda (2026-10-22,
-   F6, aprobación A4): la plantilla de `invitacion` emite **dos** enlaces
+   F6, aprobación A4; actualizada el 2026-12-16, D1 / `solution-architect`): la
+   plantilla de `invitacion` emite **dos** enlaces
    `APP_PUBLIC_URL/invitaciones#<token>` (confirmar y rechazar; misma ruta, la
-   acción la decide el token), toma de `display` el hospital, la sede, su dirección
-   y sus coordenadas, y arma en la plantilla el enlace de mapa a partir de las
-   coordenadas de la sede. El plazo es `notAfter`. La dirección y las coordenadas
-   son las de la sede pública del hospital, nunca las del donante.
+   acción la decide el token) y toma de `display` únicamente la proyección
+   pública permitida `{hospitalName, sitePublicName, publicAddress}` (sin
+   coordenadas ni mapa). El plazo es `notAfter`. La dirección es únicamente la
+   `public_address` de la sede pública del hospital, nunca la del donante.
 
 ## Resuelve
 

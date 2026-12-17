@@ -131,6 +131,7 @@ export function createDemoState(): DemoState {
         needDonorCode: 'ND-4F8E-21',
         hospitalName: hospitalActor.hospitalName!,
         publicSiteName: 'Sede Centro',
+        publicAddress: 'Lima Metropolitana',
         requiredBloodType: 'O_POS',
         urgency: 'Urgente',
         instructions:
@@ -147,6 +148,7 @@ export function createDemoState(): DemoState {
         needDonorCode: 'ND-52AB-63',
         hospitalName: hospitalActor.hospitalName!,
         publicSiteName: 'Sede Centro',
+        publicAddress: 'Lima Metropolitana',
         requiredBloodType: 'O_POS',
         urgency: 'Urgente',
         instructions:
@@ -163,6 +165,7 @@ export function createDemoState(): DemoState {
         needDonorCode: 'ND-91CE-44',
         hospitalName: hospitalActor.hospitalName!,
         publicSiteName: 'Sede Centro',
+        publicAddress: 'Lima Metropolitana',
         requiredBloodType: 'O_POS',
         urgency: 'Urgente',
         instructions:

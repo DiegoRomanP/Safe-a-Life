@@ -50,7 +50,7 @@ export function LoginForm({ onSubmit, disabled = false }: LoginFormProps) {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <Field label="Correo" error={errors.email}>
+      <Field label="Correo electrónico" error={errors.email}>
         {(control) => (
           <Input
             {...control}

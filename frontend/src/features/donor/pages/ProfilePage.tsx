@@ -127,7 +127,7 @@ function ProfileForm({ profile, save, onReload }: ProfileFormProps) {
               <Field label="Nombre" hint="Solicita una corrección para modificarlo.">
                 {(control) => <Input {...control} readOnly value={profile.name} />}
               </Field>
-              <Field label="Correo" hint="Correo verificado.">
+              <Field label="Correo electrónico" hint="Correo verificado.">
                 {(control) => <Input {...control} readOnly type="email" value={profile.email} />}
               </Field>
               <Field label="Grupo declarado" hint="Usado solo para preselección.">

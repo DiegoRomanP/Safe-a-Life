@@ -19,7 +19,10 @@ const RECOVERY_FLOOR_MS = 150;
 const ORPHAN_MIN_AGE_SECONDS = 60;
 
 /** Cifra el correo de un tipo con el id del outbox como AAD (lo aporta el módulo de correo). */
-export type SealEmail = (outboxId: string, payload: Readonly<{ recipient: string; token: string; hospitalName?: string }>) => string;
+export type SealEmail = (
+  outboxId: string,
+  payload: Readonly<{ recipient: string; token: string; hospitalName?: string; intent?: 'recovery' | 'password_setup' }>,
+) => string;
 
 export interface ActionTokensServiceDependencies {
   readonly repository: ActionTokensRepository;
@@ -139,7 +142,7 @@ export function createActionTokensService({
       const token = newToken();
       const outboxId = newId();
       await repository.requestRecovery({
-        email, tokenHash: hashToken(token), outboxId, sealed: seal(outboxId, { recipient: email, token }),
+        email, tokenHash: hashToken(token), outboxId, sealed: seal(outboxId, { recipient: email, token, intent: 'recovery' }),
         actorRef: `email:${emailSubject}`, key, hash: hmacSha256Hex(keys.idempotency, JSON.stringify([email])),
       });
 

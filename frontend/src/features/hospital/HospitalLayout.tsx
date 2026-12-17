@@ -15,7 +15,7 @@ export function HospitalLayout() {
           { to: '/hospital/altas', label: 'Altas asistidas' },
         ]}
         accountTitle={session?.hospitalName ?? 'Cuenta del hospital'}
-        accountRole={session?.displayName ?? 'Hospital'}
+        accountRole={'Hospital'}
         initials={initialsOf(session?.displayName, 'HA')}
       />
     </HospitalProvider>

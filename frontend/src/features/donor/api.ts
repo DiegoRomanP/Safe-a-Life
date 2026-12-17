@@ -73,6 +73,7 @@ const parseInvitation = (value: unknown): DonorInvitation => {
   const v = rec(value);
   return {
     invitationId: str(v.invitationId, 64), hospitalName: str(v.hospitalName, 160), publicSiteName: str(v.publicSiteName, 160),
+    publicAddress: str(v.publicAddress, 240, 1),
     requiredBloodType: oneOf(v.requiredBloodType, BLOOD_TYPES), urgency: oneOf(v.urgency, URGENCIES), instructions: str(v.instructions, 1000),
     expiresAt: str(v.expiresAt, 40), validity: oneOf(v.validity, ['activa', 'invalidada', 'vencida'] as const),
     delivery: oneOf(v.delivery, ['pendiente', 'enviada', 'entregada', 'fallida'] as const), response: oneOf(v.response, RESPONSES),

@@ -13,13 +13,13 @@ describe('PUB-01 Inicio público', () => {
     expect(headings[0]?.textContent).toBe('Conectamos necesidades hospitalarias con personas dispuestas a ayudar.');
   });
 
-  it('la cabecera pública ofrece Ingresar y Registrarme dentro de un nav con nombre', () => {
+  it('la cabecera pública ofrece Ingresar y Crear cuenta dentro de un nav con nombre', () => {
     const nav = renderRoute('/').querySelector('nav[aria-label="Principal"]');
     const links = [...(nav?.querySelectorAll('a') ?? [])].map((a) => [a.textContent, a.getAttribute('href')]);
     expect(links).toEqual([
       ['Cómo funciona', '/#como-funciona'],
       ['Ingresar', '/ingresar'],
-      ['Registrarme', '/registro'],
+      ['Crear cuenta', '/registro'],
     ]);
   });
 
@@ -30,6 +30,13 @@ describe('PUB-01 Inicio público', () => {
       'El sistema preselecciona',
       'Tú decides',
     ]);
+  });
+
+  it('ofrece activar cuenta con enlace del hospital sin usar jerga de reclamo', () => {
+    const view = renderRoute('/');
+    const link = view.querySelector('a[href="/activar-cuenta"]');
+    expect(link?.textContent).toBe('Activar cuenta con enlace del hospital');
+    expect(view.textContent).not.toContain('Reclamar alta asistida');
   });
 
   it('aclara que es un prototipo académico sin promesas clínicas', () => {

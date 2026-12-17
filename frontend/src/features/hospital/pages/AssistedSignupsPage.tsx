@@ -60,7 +60,7 @@ export function AssistedSignupsPage() {
     setName('');
     setNotice({
       message: 'Solicitud de alta procesada',
-      detail: 'Si corresponde, la persona recibirá un enlace de un solo uso para reclamar su cuenta.',
+      detail: 'Si corresponde, la persona recibirá un enlace de un solo uso para activar su cuenta.',
     });
   }
 
@@ -74,7 +74,7 @@ export function AssistedSignupsPage() {
 
   return (
     <>
-      <PageHeader title="Altas asistidas" description="Invita a una persona a reclamar y completar su propia cuenta." />
+      <PageHeader title="Altas asistidas" description="Invita a una persona a activar y completar su propia cuenta." />
       <Alert tone="info" title="Respuesta neutral">
         El resultado será el mismo aunque el correo ya exista, para evitar enumeración de cuentas.
       </Alert>
@@ -90,7 +90,7 @@ export function AssistedSignupsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Nueva invitación">
           <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
-            <Field label="Correo" error={errors.email} required>
+            <Field label="Correo electrónico" error={errors.email} required>
               {(control) => (
                 <Input
                   {...control}
@@ -116,14 +116,14 @@ export function AssistedSignupsPage() {
             </Field>
             <div className="flex flex-col items-start gap-2">
               <Button type="submit">Enviar invitación</Button>
-              <p className="text-sm text-muted">El enlace de reclamo dura 24 horas y es de un solo uso.</p>
+              <p className="text-sm text-muted">El enlace de activación dura 24 horas y es de un solo uso.</p>
             </div>
           </form>
         </Card>
 
         <Card title="Invitaciones recientes">
           {signups.length === 0 ? (
-            <EmptyState message="Todavía no hay altas asistidas" />
+            <EmptyState title="Aún no hay altas asistidas" message="Cuando envíes una invitación, aparecerá aquí." />
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {signups.map((signup) => {

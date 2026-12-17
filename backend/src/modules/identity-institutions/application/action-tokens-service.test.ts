@@ -187,6 +187,8 @@ describe('requestPasswordRecovery', () => {
     expect(command).toMatchObject({ email: 'existe@example.test', tokenHash: hashToken(TOKEN), outboxId: OUTBOX, sealed: 'v1.k1.cifrado', key: 'clave-de-prueba-0001' });
     expect(command.actorRef).toMatch(/^email:[0-9a-f]{64}$/);
     expect(command.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(existing.seen.sealed).toEqual([[OUTBOX, { recipient: 'existe@example.test', token: TOKEN, intent: 'recovery' }]]);
+    expect(missing.seen.sealed).toEqual([[OUTBOX, { recipient: 'no-existe@example.test', token: TOKEN, intent: 'recovery' }]]);
     expect(JSON.stringify(existing.seen.recovery)).not.toContain(TOKEN);
   });
 

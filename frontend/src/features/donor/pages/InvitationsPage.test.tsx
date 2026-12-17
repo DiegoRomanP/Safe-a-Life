@@ -27,6 +27,8 @@ describe('DON-03 Mis invitaciones', () => {
     const rows = [...view.querySelectorAll('section[aria-label="Invitaciones"] li')];
     expect(rows).toHaveLength(3);
     expect(rows[0]?.textContent).toContain('Hospital Nacional Central');
+    expect(rows[0]?.textContent).toContain('Sede San Borja');
+    expect(rows[0]?.textContent).toContain('Av. Ejemplo 120');
     expect(rows[0]?.textContent).toContain('Urgente');
     expect(rows[0]?.textContent).toContain('Sin respuesta');
     expect(rows[0]?.textContent).toContain('24 sep 2026, 18:00 · Lima, UTC−5');
@@ -66,6 +68,20 @@ describe('DON-03 Mis invitaciones', () => {
     expect(new Set(names).size).toBe(3);
     expect(names[0]).toBe('Ver invitación de Hospital Nacional Central');
   });
+
+  it.each([
+    ['sin dirección pública', (item: Record<string, unknown>) => { const copy = { ...item }; delete copy.publicAddress; return copy; }],
+    ['con dirección pública vacía', (item: Record<string, unknown>) => ({ ...item, publicAddress: '' })],
+    ['con dirección pública en blanco', (item: Record<string, unknown>) => ({ ...item, publicAddress: '   ' })],
+    ['con dirección pública mayor a 240 caracteres', (item: Record<string, unknown>) => ({ ...item, publicAddress: 'a'.repeat(241) })],
+  ])('rechaza una respuesta de lista %s y no pinta datos a medias', async (_label, mutate) => {
+    const api = stubDonorApi();
+    api.invitations[0] = mutate(api.invitations[0] as unknown as Record<string, unknown>) as typeof api.invitations[number];
+    const view = renderRoute('/donante/invitaciones');
+    await settle();
+    expect(view.querySelector('main [role="alert"]')?.textContent).toContain('No pudimos cargar la información');
+    expect(view.textContent).not.toContain('Hospital Nacional Central');
+  });
 });
 
 describe('Detalle de invitación', () => {
@@ -74,7 +90,24 @@ describe('Detalle de invitación', () => {
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('¿Deseas registrar tu intención de asistir?');
     expect(view.textContent).toContain('Sede San Borja');
+    expect(view.textContent).toContain('Av. Ejemplo 120');
+    expect([...view.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Dirección', 'Plazo', 'Componente', 'Instrucciones']);
     expect(view.textContent).toContain('Abrir esta invitación no registra una respuesta.');
+  });
+
+  it.each([
+    ['sin dirección pública', (item: Record<string, unknown>) => { const copy = { ...item }; delete copy.publicAddress; return copy; }],
+    ['con dirección pública vacía', (item: Record<string, unknown>) => ({ ...item, publicAddress: '' })],
+    ['con dirección pública en blanco', (item: Record<string, unknown>) => ({ ...item, publicAddress: '   ' })],
+    ['con dirección pública mayor a 240 caracteres', (item: Record<string, unknown>) => ({ ...item, publicAddress: 'a'.repeat(241) })],
+  ])('rechaza un detalle de invitación %s y no pinta datos a medias', async (_label, mutate) => {
+    const api = stubDonorApi();
+    const targetId = api.invitations[0]!.invitationId;
+    api.invitations[0] = mutate(api.invitations[0] as unknown as Record<string, unknown>) as typeof api.invitations[number];
+    const view = renderRoute(`/donante/invitaciones/${targetId}`);
+    await settle();
+    expect(view.querySelector('main [role="alert"]')?.textContent).toContain('No pudimos cargar la información');
+    expect(view.textContent).not.toContain('Hospital Nacional Central');
   });
 
   it('una invitación sin respuesta se responde desde el correo, no desde la cuenta', async () => {
@@ -94,14 +127,14 @@ describe('Detalle de invitación', () => {
     await settle();
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Indicaste que no podrás asistir.');
     expect(view.querySelector('[aria-live="polite"] [role]')).toBeNull();
-    expect(view.textContent).toContain('Tu respuesta: No podré asistir');
+    expect(view.textContent).toContain('Tu respuesta: No podrá asistir');
     // El botón de la respuesta vigente sigue enfocable: no se pierde el foco.
     expect(reject?.getAttribute('aria-disabled')).toBe('true');
     expect(reject?.disabled).toBe(false);
     expect(document.activeElement).toBe(reject);
     click(view.querySelector('a[href="/donante/invitaciones"]'));
     await settle();
-    expect(view.textContent).toContain('No podré asistir');
+    expect(view.textContent).toContain('No podrá asistir');
   });
 
   it('una invitación inexistente muestra un mensaje neutral', async () => {
@@ -118,6 +151,7 @@ describe('Detalle de invitación', () => {
     const view = renderRoute('/donante/invitaciones');
     await settle();
     expect(view.textContent).toContain('Aún no tienes invitaciones');
+    expect(view.textContent).toContain('Cuando un hospital te envíe una invitación, aparecerá aquí.');
     expect([...view.querySelectorAll('a')].some((a) => a.textContent === 'Completar perfil')).toBe(false);
   });
 });

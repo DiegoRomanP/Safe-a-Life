@@ -145,7 +145,7 @@ El cierre del módulo lo aprueba el usuario.
 | H-17 | Hospital/Donante | cabecera | P3 | La identidad de la cabecera está fija en el código | `HospitalLayout.tsx:15-17`, `DonorLayout.tsx:49` | no |
 | H-18 | Hospital | /hospital/necesidades/:id/lotes | P3 | Un lote de 0 personas se presenta como éxito | `NeedBatchesPage.tsx:50` | no |
 | H-19 | Superadmin | /superadmin/auditoria | P3 | Orden ascendente y códigos crudos | `AuditPage.tsx:17,27-30` | no |
-| H-20 | Hospital | /hospital/necesidades/<no-UUID>/… | P3 | Un 400 de lectura se muestra como «Error de conexión» | `components/states/ErrorState.tsx:19` | no |
+| H-20 | Hospital | `/hospital/necesidades/<no-UUID>/…` | P3 | Un 400 de lectura se muestra como «Error de conexión» | `components/states/ErrorState.tsx:19` | no |
 | H-21 | Donante | /superadmin, /hospital | P3 | `denegado` lleva a /ingresar en vez de al área propia | `RequireRole.tsx:43` | no |
 | H-22 | Donante | /ingresar | P3 | El destino tras ingresar es el perfil, no las invitaciones | `auth/session/destination.ts:3` | no |
 | H-23 | Todos | varias | P3 | Textos incoherentes («No asistiré», «Corrección/Cambio de correo», «autorizadas», «RBC») | varias, véase el informe | no |

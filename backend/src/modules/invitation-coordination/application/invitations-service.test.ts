@@ -26,7 +26,7 @@ function harness(options: { target?: number; allowed?: boolean; replayed?: boole
     authorizeRetry: async () => { calls.push('authorizeRetry'); return { grantSecret: 'c'.repeat(64) }; },
     retryDelivery: async (_envelope, _id, grant, slot) => { calls.push('retryDelivery'); seen.retry = { grant: grant.grantSecret, slot }; },
     respondByToken: async (tokenHash, envelope) => { seen.respond = { tokenHash, hash: envelope.hash }; return { response: 'confirmada', recordedAt: 't', needStatus: 'activa' }; },
-    previewAction: async (tokenHash) => { seen.respond = { tokenHash, hash: '' }; return { hospitalName: 'H', publicSiteName: 'S', intendedAction: 'confirmar', expiresAt: 't' }; },
+    previewAction: async (tokenHash) => { seen.respond = { tokenHash, hash: '' }; return { hospitalName: 'H', publicSiteName: 'S', publicAddress: 'Av. Demo 123', intendedAction: 'confirmar', expiresAt: 't' }; },
   } as Partial<InvitationsRepository> as InvitationsRepository;
   const service = createInvitationsService({
     repository,
@@ -100,7 +100,8 @@ describe('reintento manual', () => {
 describe('respuesta por token', () => {
   it('consulta y responde por el hash del token, nunca por el token', async () => {
     const { service, seen } = harness();
-    await service.previewAction('secreto-del-enlace', 'ip-hmac');
+    const preview = await service.previewAction('secreto-del-enlace', 'ip-hmac');
+    expect(preview.publicAddress).toBe('Av. Demo 123');
     expect(seen.respond?.tokenHash).toBe(hashToken('secreto-del-enlace'));
     await service.respondByToken('secreto-del-enlace', 'clave-de-idempotencia-3', 'ip-hmac');
     expect(seen.respond).toEqual({ tokenHash: hashToken('secreto-del-enlace'), hash: fingerprint([['tokenHash', hashToken('secreto-del-enlace')]]) });

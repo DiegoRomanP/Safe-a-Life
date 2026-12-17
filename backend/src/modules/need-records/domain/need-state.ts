@@ -46,10 +46,11 @@ export type TransitionVerdict = Readonly<{ ok: true }> | Readonly<{ ok: false; r
 
 /**
  * Evalúa una transición solicitada sobre el estado ALMACENADO. Lo que ya venció cuenta como terminal,
- * de modo que `borrador → activa` exige `now < expires_at` sin regla especial. Ambos rechazos son un
- * conflicto de estado para el cliente; la distinción sirve a las pruebas y a la auditoría.
+ * salvo `borrador` vencido hacia `cancelada`; `borrador → activa` sigue exigiendo `now < expires_at`.
  */
 export function evaluateManualTransition(stored: NeedStatus, expiresAt: string, now: Date, target: NeedStatus): TransitionVerdict {
-  if (isTerminal(projectStatus(stored, expiresAt, now))) return { ok: false, reason: 'terminal' };
+  const visible = projectStatus(stored, expiresAt, now);
+  if (stored === 'borrador' && visible === 'vencida' && target === 'cancelada') return { ok: true };
+  if (isTerminal(visible)) return { ok: false, reason: 'terminal' };
   return canTransitionManually(stored, target) ? { ok: true } : { ok: false, reason: 'not_allowed' };
 }

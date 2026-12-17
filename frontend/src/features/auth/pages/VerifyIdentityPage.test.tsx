@@ -32,11 +32,23 @@ function submitCode(view: Element, code: string) {
   click(view.querySelector('button[type="submit"]'));
 }
 
+function pasteText(element: Element | null, text: string): Event {
+  if (!(element instanceof HTMLInputElement)) throw new Error('No se encontró el input.');
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'clipboardData', {
+    value: { getData: (mime: string) => (mime === 'text' || mime === 'text/plain' ? text : '') },
+  });
+  act(() => {
+    element.dispatchEvent(event);
+  });
+  return event;
+}
+
 describe('AUTH-05 MFA', () => {
   it('sin sesión vuelve a /ingresar', async () => {
     const view = renderRoute('/verificar-identidad', null);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
   });
 
   it('una sesión que ya es aal 2 entra directo a su área', async () => {
@@ -52,11 +64,12 @@ describe('AUTH-05 MFA', () => {
     const input = view.querySelector('input');
     expect(input?.getAttribute('inputmode')).toBe('numeric');
     expect(input?.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(input?.getAttribute('maxlength')).toBe('6');
     expect(view.textContent).toContain('Acceso administrativo');
     expect(view.querySelector('a[href="/ingresar"]')?.textContent).toBe('Cancelar');
   });
 
-  it.each(['12345', '12a456', '123456789'])('rechaza «%s» sin llamar al backend y enfoca el campo', (code) => {
+  it.each(['12345', '12a456', '1234567', '12345678', '123456789'])('rechaza «%s» sin llamar al backend y enfoca el campo', (code) => {
     const calls = stubFetch(() => reply({}));
     const view = renderRoute('/verificar-identidad', withChallenge);
     const input = view.querySelector('input');
@@ -66,10 +79,10 @@ describe('AUTH-05 MFA', () => {
     expect(calls).toEqual([]);
   });
 
-  it('un código válido eleva la sesión a aal 2 y abre el área del rol', async () => {
+  it.each(['123456', '123 456'])('un código válido («%s») eleva la sesión a aal 2 y abre el área del rol', async (code) => {
     const calls = stubFetch((url) => (url.endsWith('/auth/mfa-verifications') ? reply(elevated) : reply(csrf)));
     const view = renderRoute('/verificar-identidad', withChallenge);
-    submitCode(view, '123 456');
+    submitCode(view, code);
     await settle();
 
     const [verify, token] = calls;
@@ -83,6 +96,37 @@ describe('AUTH-05 MFA', () => {
     expect(getAuthSession()?.mfaChallengeId).toBeUndefined();
     // Llegó al área del hospital (su navegación está montada); sus datos los pide el backend, que estas pruebas no simulan.
     expect(view.querySelector('nav[aria-label="Cuenta del hospital"]')).not.toBeNull();
+  });
+
+  it('pegar «123 456» normaliza espacios sin truncar y permite verificar', async () => {
+    const calls = stubFetch((url) => (url.endsWith('/auth/mfa-verifications') ? reply(elevated) : reply(csrf)));
+    const view = renderRoute('/verificar-identidad', withChallenge);
+    const input = view.querySelector('input') as HTMLInputElement | null;
+    const event = pasteText(input, '123 456');
+    expect(event.defaultPrevented).toBe(true);
+    expect(input?.value).toBe('123456');
+    click(view.querySelector('button[type="submit"]'));
+    await settle();
+    expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ challengeId: CHALLENGE, code: '123456' });
+    expect(getAuthSession()).toMatchObject({ aal: 2 });
+  });
+
+  it('pegar «123 4567» conserva los 7 dígitos para que la validación lo rechace sin truncar a 6', () => {
+    const calls = stubFetch(() => reply({}));
+    const view = renderRoute('/verificar-identidad', withChallenge);
+    const input = view.querySelector('input') as HTMLInputElement | null;
+    pasteText(input, '123 4567');
+    expect(input?.value).toBe('1234567');
+    click(view.querySelector('button[type="submit"]'));
+    expect(view.textContent).toContain('Ingresa el código de 6 dígitos de tu aplicación.');
+    expect(calls).toEqual([]);
+  });
+
+  it('escribir un espacio en vivo lo elimina para no consumir los 6 caracteres', () => {
+    const view = renderRoute('/verificar-identidad', withChallenge);
+    const input = view.querySelector('input') as HTMLInputElement | null;
+    type(input, '123 ');
+    expect(input?.value).toBe('123');
   });
 
   it('un código incorrecto (401) avisa, limpia el campo y deja reintentar sin expulsar', async () => {
@@ -125,7 +169,7 @@ describe('AUTH-05 MFA', () => {
     await act(async () => { answer(); });
     await settle();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).not.toContain('El código es incorrecto');
     expect(getAuthSession()).toBeNull();
     await logout(); // expireSession deja el estado «expired» a nivel de módulo: se restablece para los demás tests
@@ -137,7 +181,7 @@ describe('AUTH-05 MFA', () => {
     submitCode(view, '123456');
     await settle();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).not.toContain('El código es incorrecto');
     expect(getAuthSession()).toBeNull();
   });

@@ -21,10 +21,17 @@ import { useFragmentToken } from '../useFragmentToken.js';
 // cuenta) y no hay operación de reenvío.
 const verifyCopy: TokenStatusCopy = {
   ...defaultTokenStatusCopy,
-  used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
+  used: {
+    ...defaultTokenStatusCopy.used,
+    title: 'Tu correo ya fue verificado',
+    badge: 'Correo verificado',
+    tone: 'success',
+    detail: 'Si ya definiste una contraseña, ingresa y completa tu perfil; si no, revisa el correo con el enlace para crearla.',
+  },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'Vuelve a registrarte con tu correo para recibir un nuevo enlace.',
+    title: 'Enlace de verificación no disponible',
+    detail: 'Este enlace ya no permite verificar el correo. Si tu correo ya fue verificado, ingresa y completa tu perfil; si no, regístrate otra vez para recibir un nuevo enlace.',
   },
 };
 

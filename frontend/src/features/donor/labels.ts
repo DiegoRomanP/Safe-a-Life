@@ -1,4 +1,5 @@
 import type { Tone } from '../../components/ui/tones.js';
+import { responseLabel as canonicalResponseLabel } from '../invitation/labels.js';
 import type { CorrectionRequest, DonorInvitation, InvitationResponse } from './types.js';
 
 // Etiquetas visibles de los valores del contrato. El color siempre va con su
@@ -10,9 +11,9 @@ export const urgencyLabel: Record<DonorInvitation['urgency'], { label: string; t
 };
 
 export const responseLabel: Record<InvitationResponse, { label: string; tone: Tone }> = {
-  sin_respuesta: { label: 'Sin respuesta', tone: 'neutral' },
-  confirmada: { label: 'Intención confirmada', tone: 'success' },
-  rechazada: { label: 'No podré asistir', tone: 'info' },
+  sin_respuesta: { label: canonicalResponseLabel.sin_respuesta, tone: 'neutral' },
+  confirmada: { label: canonicalResponseLabel.confirmada, tone: 'success' },
+  rechazada: { label: canonicalResponseLabel.rechazada, tone: 'info' },
 };
 
 // Solo se muestra cuando la invitación ya no está vigente; «activa» no lleva insignia.

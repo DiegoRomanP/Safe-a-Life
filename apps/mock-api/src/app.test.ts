@@ -770,6 +770,7 @@ describe('mock API demo slice', () => {
       .set('Cookie', donorCookie);
     expect(invitations.body.data.items[0]).toMatchObject({
       invitationId,
+      publicAddress: 'Lima Metropolitana',
       validity: 'vencida',
       response: 'sin_respuesta',
     });

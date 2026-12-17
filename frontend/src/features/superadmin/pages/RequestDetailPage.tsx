@@ -193,7 +193,7 @@ export function RequestDetailPage() {
           Acceso contextual protegido
         </h2>
         <p className="text-white/85">
-          Para consultar los campos de esta solicitud indica el motivo y realiza step-up. El acceso dura como máximo 10
+          Para consultar los campos de esta solicitud, escribe el motivo y confirma tu identidad con un código de tu app de autenticación. El acceso dura como máximo 10
           minutos y queda auditado.
         </p>
         <form noValidate onSubmit={handleAccess} className="flex flex-col gap-3">

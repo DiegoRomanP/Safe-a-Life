@@ -59,6 +59,7 @@ export interface DemoInvitation {
   needDonorCode: string;
   hospitalName: string;
   publicSiteName: string;
+  publicAddress: string;
   requiredBloodType: BloodType;
   urgency: Urgency;
   instructions: string;

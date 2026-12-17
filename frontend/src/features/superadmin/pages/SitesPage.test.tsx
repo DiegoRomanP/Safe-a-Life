@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { act } from 'react';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { press, settle, setupRender, type } from '../../../test/render.js';
+import { routes } from '../../../app/routes.js';
+import { press, render, settle, setupRender, type } from '../../../test/render.js';
 import { registerSuperadminApi } from '../../../test/superadminApi.js';
-import { renderRoute } from '../../../test/renderRoute.js';
+import { TEST_SUPERADMIN_SESSION, renderRoute } from '../../../test/renderRoute.js';
+import { setAuthSession } from '../../auth/session/session.js';
 
 setupRender();
 registerSuperadminApi();
@@ -32,6 +35,33 @@ describe('SA-03 Sedes autorizadas', () => {
     expect(view.querySelector('h1')?.textContent).toBe('Sedes');
     expect(rows(view)).toHaveLength(5);
     expect(view.querySelector('tbody')?.textContent).toContain('En revisión');
+  });
+
+  it('carga los filtros desde la URL y conserva sus cambios en los parámetros de búsqueda', async () => {
+    const hospitalId = 'a2c1d2e3-0002-4f5a-8b6c-7d8e9f0a1b22';
+    const router = createMemoryRouter(routes, {
+      initialEntries: [`/superadmin/sedes?estado=revision&hospital=${hospitalId}`],
+    });
+    setAuthSession(TEST_SUPERADMIN_SESSION);
+    const view = render(<RouterProvider router={router} />);
+    await settle();
+
+    expect((control(view, 'Estado', 'section[aria-label="Filtros"]') as HTMLSelectElement)?.value).toBe('revision');
+    expect((control(view, 'Hospital', 'section[aria-label="Filtros"]') as HTMLSelectElement)?.value).toBe(hospitalId);
+    expect(rows(view)).toEqual(['Sede Villa El Salvador']);
+
+    choose(control(view, 'Estado', 'section[aria-label="Filtros"]'), '');
+    await settle();
+    let query = new URLSearchParams(router.state.location.search);
+    expect(query.get('hospital')).toBe(hospitalId);
+    expect(query.has('estado')).toBe(false);
+
+    const otherHospitalId = 'a1c1d2e3-0001-4f5a-8b6c-7d8e9f0a1b11';
+    choose(control(view, 'Hospital', 'section[aria-label="Filtros"]'), otherHospitalId);
+    await settle();
+    query = new URLSearchParams(router.state.location.search);
+    expect(query.get('hospital')).toBe(otherHospitalId);
+    expect(query.has('estado')).toBe(false);
   });
 
   it('filtra por estado y por búsqueda, y anuncia cuántas quedan', async () => {

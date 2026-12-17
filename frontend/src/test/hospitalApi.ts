@@ -37,7 +37,12 @@ const error = (status: number, code = 'X') => reply(status, { error: { code, mes
 const page = <T,>(items: T[]) => reply(200, { data: { items, pagination: { nextCursor: null } } });
 
 // Transiciones permitidas por el backend (docs/Backend-Contracts.md): las terminales no se reabren.
-const ALLOWED: Record<string, string[]> = { borrador: ['activa', 'cancelada'], activa: ['cerrada', 'cancelada'], meta_alcanzada: ['cerrada', 'cancelada'] };
+const ALLOWED: Record<string, string[]> = {
+  borrador: ['activa', 'cancelada'],
+  activa: ['cerrada', 'cancelada'],
+  meta_alcanzada: ['cerrada', 'cancelada'],
+  vencida: ['cancelada'],
+};
 
 /** Sustituye `fetch` por un backend en memoria de las operaciones del hospital, con CSRF, Idempotency-Key y transiciones como el real. */
 export function stubHospitalApi(): HospitalApiStub {

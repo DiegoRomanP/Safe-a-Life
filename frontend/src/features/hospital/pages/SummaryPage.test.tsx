@@ -16,14 +16,13 @@ describe('HOS-01 Resumen operativo', () => {
     expect(stats).toEqual(['2Necesidades activas', '1Metas alcanzadas', '8Intenciones confirmadas', '1Borradores']);
   });
 
-  // H-17: la cabecera muestra la identidad de la sesión, no un texto fijo.
-  it('la cabecera muestra el hospital y la persona de la sesión', async () => {
+  it('la cabecera muestra el hospital y el rol sin duplicar el nombre de la persona', async () => {
     const view = renderRoute('/hospital', { ...TEST_HOSPITAL_SESSION, displayName: 'Persona Sintética', hospitalName: 'Hospital Sintético Norte' });
     await settle();
-    const header = view.querySelector('header')?.textContent;
-    expect(header).toContain('Hospital Sintético Norte');
-    expect(header).toContain('Persona Sintética');
-    expect(header).toContain('PS');
+    const accountDetails = [...view.querySelectorAll('header p')].map((item) => item.textContent);
+    expect(accountDetails).toEqual(['Hospital Sintético Norte', 'Hospital']);
+    expect(view.querySelector('header')?.textContent).not.toContain('Persona Sintética');
+    expect(view.querySelector('header')?.textContent).toContain('PS');
   });
 
   it('«Resumen» es la página actual solo en /hospital', async () => {

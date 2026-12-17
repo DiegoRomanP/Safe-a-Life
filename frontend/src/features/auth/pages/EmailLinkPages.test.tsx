@@ -58,13 +58,14 @@ describe('AUTH-02 paso 2: verificar correo', () => {
     expect(view.querySelector('a[href="/ingresar"]')?.textContent).toBe('Ingresar');
   });
 
-  it('un 410 del backend muestra el enlace vencido, no un éxito', async () => {
+  it('un 410 del backend explica que el enlace de verificación ya no permite continuar', async () => {
     stubFetch(() => json({ error: { code: 'GONE' } }, 410));
     const view = renderRoute(`/verificar-correo#${TOKEN}`);
     click(buttonByText(view, 'Verificar correo'));
     await settle();
 
-    expect(view.textContent).toContain('Vuelve a registrarte con tu correo para recibir un nuevo enlace.');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace de verificación no disponible');
+    expect(view.textContent).toContain('Si tu correo ya fue verificado, ingresa y completa tu perfil');
     expect(view.textContent).not.toContain('Correo verificado');
   });
 
@@ -80,11 +81,19 @@ describe('AUTH-02 paso 2: verificar correo', () => {
   });
 });
 
-describe('AUTH-02 paso 2: enlace vencido', () => {
-  it('pide registrarse otra vez, sin mencionar al hospital', () => {
+describe('AUTH-02 paso 2: estado del enlace de verificación', () => {
+  it('si ya se usó, dice que el correo fue verificado y cómo continuar', () => {
+    const view = renderRoute(`/verificar-correo#${TOKEN}`);
+    click(view.querySelector('input[value="used"]'));
+    expect(view.querySelector('h1')?.textContent).toBe('Tu correo ya fue verificado');
+    expect(view.textContent).toContain('ingresa y completa tu perfil');
+  });
+
+  it('si no está vigente, ofrece registrarse otra vez sin mencionar al hospital', () => {
     const view = renderRoute(`/verificar-correo#${TOKEN}`);
     click(view.querySelector('input[value="expired"]'));
-    expect(view.textContent).toContain('Vuelve a registrarte con tu correo para recibir un nuevo enlace.');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace de verificación no disponible');
+    expect(view.textContent).toContain('regístrate otra vez para recibir un nuevo enlace.');
     expect(view.textContent).not.toContain('hospital');
   });
 });
@@ -109,26 +118,36 @@ describe('Confirmar cambio de correo', () => {
     expect(document.activeElement?.textContent).toBe('Correo actualizado');
   });
 
-  it('un enlace vencido (410) lo muestra y no confirma', async () => {
+  it('un enlace no vigente (410) dice qué hacer si el cambio ya se confirmó', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 410, json: async () => ({ error: { code: 'X' } }) }));
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     click(buttonByText(view, 'Confirmar nuevo correo'));
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace de cambio de correo no disponible');
+    expect(view.textContent).toContain('Si ya confirmaste el cambio, ingresa con el nuevo correo');
   });
 
   // H-09: un enlace ya usado se detecta al abrirlo (getEmailChangePreview), no al pulsar.
-  it('la vista previa (GET) de un enlace usado o vencido lo muestra sin pulsar nada', async () => {
+  it('la vista previa (GET) de un enlace usado o no vigente lo muestra sin pulsar nada', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 410, json: async () => ({ error: { code: 'X' } }) }));
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace de cambio de correo no disponible');
   });
 
-  it('el enlace vencido pide una nueva solicitud desde la cuenta', () => {
+  it('si el cambio ya se confirmó, orienta a ingresar con el nuevo correo', async () => {
+    vi.stubGlobal('fetch', async () => json({ data: { email: 'persona@example.test' } }));
+    const view = renderRoute(`/cambiar-correo#${TOKEN}`);
+    await settle();
+    click(view.querySelector('input[value="used"]'));
+    expect(view.querySelector('h1')?.textContent).toBe('El cambio de correo ya fue confirmado');
+    expect(view.textContent).toContain('Ingresa con tu nuevo correo.');
+  });
+
+  it('el enlace no vigente pide una nueva solicitud desde la cuenta', () => {
     const view = renderRoute(`/cambiar-correo#${TOKEN}`);
     click(view.querySelector('input[value="expired"]'));
-    expect(view.textContent).toContain('Crea una nueva solicitud de cambio de correo desde tu cuenta.');
+    expect(view.textContent).toContain('ingresa a tu cuenta y solicita un nuevo cambio.');
   });
 });
 
@@ -143,7 +162,7 @@ describe('Enlace nuevo en la misma pestaña', () => {
     const router = createMemoryRouter(routes, { initialEntries: [`${path}#${'tok_primero_sintetico_'.padEnd(45, 'x')}`] });
     const view = render(<RouterProvider router={router} />);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    expect(view.querySelector('h1')?.textContent).toBe(path === '/cambiar-correo' ? 'Enlace de cambio de correo no disponible' : 'Enlace vencido');
     status = 200;
     await act(() => router.navigate(`${path}#${'tok_segundo_sintetico_'.padEnd(45, 'y')}`));
     await settle();

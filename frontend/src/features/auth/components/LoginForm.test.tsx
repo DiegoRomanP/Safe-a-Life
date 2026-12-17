@@ -21,7 +21,7 @@ describe('LoginForm', () => {
   it('asocia labels y pide autocompletado de correo y contraseña actual', () => {
     const { view, email, password } = renderForm();
     const labels = [...view.querySelectorAll('label')].map((label) => label.textContent);
-    expect(labels).toEqual(['Correo', 'Contraseña']);
+    expect(labels).toEqual(['Correo electrónico', 'Contraseña']);
     expect(email?.getAttribute('autocomplete')).toBe('email');
     expect(password?.getAttribute('type')).toBe('password');
     expect(password?.getAttribute('autocomplete')).toBe('current-password');

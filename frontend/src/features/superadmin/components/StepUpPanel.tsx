@@ -4,13 +4,14 @@ import { Badge } from '../../../components/ui/Badge.js';
 import { Button } from '../../../components/ui/Button.js';
 import { Field } from '../../../components/ui/Field.js';
 import { Input } from '../../../components/ui/Input.js';
+import { normalizeTotpCode, totpInputHandlers } from '../../../lib/totpCode.js';
 import { useSuperadmin } from '../SuperadminContext.js';
 
-const CODE_SHAPE = /^[0-9]{6,8}$/;
+const CODE_SHAPE = /^[0-9]{6}$/;
 
 export type StepUpPanelProps = { purpose: string; onVerified: () => void; onCancel: () => void };
 
-// Verificación reforzada antes de una acción privilegiada (POST /auth/step-up-verifications, código de 6 a 8 dígitos).
+// Verificación reforzada antes de una acción privilegiada (POST /auth/step-up-verifications).
 // Recibe el foco al aparecer. El backend decide si el código vale: aquí solo se valida su forma.
 export function StepUpPanel({ purpose, onVerified, onCancel }: StepUpPanelProps) {
   const { verifyStepUp } = useSuperadmin();
@@ -25,8 +26,8 @@ export function StepUpPanel({ purpose, onVerified, onCancel }: StepUpPanelProps)
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
-    const clean = code.replace(/\s/g, '');
-    const found = CODE_SHAPE.test(clean) ? undefined : 'Ingresa el código numérico de 6 a 8 dígitos de tu aplicación.';
+    const clean = normalizeTotpCode(code);
+    const found = CODE_SHAPE.test(clean) ? undefined : 'Ingresa el código de 6 dígitos de tu aplicación.';
     flushSync(() => setError(found));
     if (found) return codeRef.current?.focus();
     inFlight.current = true;
@@ -66,9 +67,9 @@ export function StepUpPanel({ purpose, onVerified, onCancel }: StepUpPanelProps)
               ref={codeRef}
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={8}
+              maxLength={6}
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              {...totpInputHandlers(setCode)}
             />
           )}
         </Field>
