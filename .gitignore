@@ -31,3 +31,4 @@ backend/.local/
 
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+.plans/
