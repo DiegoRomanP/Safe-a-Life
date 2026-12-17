@@ -67,6 +67,9 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* Reserva siempre el espacio de la barra de scroll: si no, al pasar de una vista corta a una larga (o mientras
+       carga) la página se corre unos píxeles hacia un lado. */
+    scrollbar-gutter: stable;
   }
 
   body {

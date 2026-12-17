@@ -1,7 +1,8 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useId, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import { LIMA_BOUNDS } from '../../lib/mapbox.js';
+import { nearestDistrict } from './districts.js';
 import { insideLima } from './location.js';
 
 const { minLat, minLon, maxLat, maxLon } = LIMA_BOUNDS;
@@ -21,7 +22,16 @@ type Props = {
   longitude: string;
   onChange: (latitude: string, longitude: string) => void;
   labels?: typeof DONOR_LABELS;
+  /** Error de validación del formulario (p. ej. «Marca tu zona en el mapa»), enlazado al mapa con aria-describedby. */
+  error?: string;
 };
+
+// Para el donante, que no ve coordenadas, se dice en texto cerca de qué distrito quedó la zona. La sede del hospital
+// usa sus propios textos y no lo necesita.
+function markedText(labels: typeof DONOR_LABELS, point: { latitude: string; longitude: string }): string {
+  if (labels !== DONOR_LABELS) return labels.marked;
+  return `${labels.marked}: cerca de ${nearestDistrict(Number(point.latitude), Number(point.longitude))}`;
+}
 
 // Zona aproximada del contrato: tres decimales (~110 m) y solo dentro de Lima; fuera (o sin número), null.
 export function toApproximate(latitude: number, longitude: number) {
@@ -30,10 +40,16 @@ export function toApproximate(latitude: number, longitude: number) {
   return insideLima(Number(rounded.latitude), Number(rounded.longitude)) ? rounded : null;
 }
 
-// Con Mapbox no hay campos de coordenadas: el mapa se ajusta también con teclado (flechas, zoom y Enter).
+// El donante no tiene campos de coordenadas: el mapa es el control y se maneja también con teclado (flechas, zoom y
+// Enter). El ref apunta al elemento enfocable del mapa, para llevar ahí el foco ante un error.
 // El marcador no recibe foco porque no añade ninguna acción.
-export function LocationMap({ latitude, longitude, onChange, labels = DONOR_LABELS }: Props) {
+export const LocationMap = forwardRef<HTMLDivElement, Props>(function LocationMap(
+  { latitude, longitude, onChange, labels = DONOR_LABELS, error },
+  ref,
+) {
   const container = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => container.current as HTMLDivElement, []);
+  const errorId = useId();
   const mapRef = useRef<L.Map | null>(null);
   const pickRef = useRef<(at: L.LatLng) => L.LatLngExpression | null>(() => null);
   // El rechazo vale para la ubicación vigente al hacer clic: al llegar otra, el aviso se va solo.
@@ -125,8 +141,9 @@ export function LocationMap({ latitude, longitude, onChange, labels = DONOR_LABE
           ref={container}
           role="application"
           aria-label={labels.map}
-          aria-describedby={helpId}
-          className="isolate h-72 w-full overflow-hidden rounded-lg border border-line"
+          aria-describedby={error ? `${errorId} ${helpId}` : helpId}
+          aria-invalid={error ? true : undefined}
+          className={`isolate h-72 w-full overflow-hidden rounded-lg border ${error ? 'border-danger' : 'border-line'}`}
         />
         {/* Mira del centro: el punto que marca Enter. */}
         {keyboard && (
@@ -139,13 +156,14 @@ export function LocationMap({ latitude, longitude, onChange, labels = DONOR_LABE
           </span>
         )}
       </div>
+      {error && <p id={errorId} className="text-sm text-danger">{error}</p>}
       <p id={helpId} className="text-sm text-muted">Con teclado: flechas para mover el mapa, + y − para el zoom y Enter para marcar el centro.</p>
       <p aria-live="polite" className="text-sm font-semibold text-ink">
         {rejectedAt === current
           ? 'Elige un punto dentro de Lima'
-          : point ? labels.marked : labels.prompt}
+          : point ? markedText(labels, point) : labels.prompt}
       </p>
       <p className="text-sm text-muted">{labels.source}</p>
     </div>
   );
-}
+});

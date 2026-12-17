@@ -28,6 +28,6 @@ describe('AddressSearch', () => {
     type(view.querySelector('input'), 'miraflores');
     click(view.querySelector('button'));
     await settle();
-    expect(view.textContent).toContain('Escribe latitud y longitud a mano');
+    expect(view.textContent).toContain('No se pudo buscar. Marca tu zona en el mapa.');
   });
 });

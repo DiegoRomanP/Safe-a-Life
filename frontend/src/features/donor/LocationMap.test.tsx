@@ -71,7 +71,7 @@ describe('LocationMap', () => {
     expect(marker?.classList.contains('leaflet-marker-draggable')).toBe(true);
     expect(marker?.tagName).toBe('DIV');
     expect(view.querySelectorAll('.leaflet-overlay-pane path')).toHaveLength(1);
-    expect(view.querySelector('[aria-live="polite"]')?.textContent).toBe('Ubicación aproximada marcada en el mapa');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toBe('Ubicación aproximada marcada en el mapa: cerca de Miraflores');
     render(<LocationMap latitude="" longitude="-77.037" onChange={() => {}} />);
     expect(view.querySelector('.leaflet-marker-icon')).toBeNull();
     expect(view.querySelectorAll('.leaflet-overlay-pane path')).toHaveLength(0);
@@ -92,7 +92,7 @@ describe('LocationMap', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toBe('Elige un punto dentro de Lima');
     render(<LocationMap latitude="-12.119" longitude="-77.037" onChange={onChange} />);
-    expect(view.querySelector('[aria-live="polite"]')?.textContent).toBe('Ubicación aproximada marcada en el mapa');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toBe('Ubicación aproximada marcada en el mapa: cerca de Miraflores');
   });
 
   it('la mira del centro aparece con el teclado y desaparece con el ratón o al salir del mapa', () => {

@@ -92,7 +92,10 @@ describe('Detalle de invitación', () => {
     expect(view.textContent).toContain('Sede San Borja');
     expect(view.textContent).toContain('Av. Ejemplo 120');
     expect([...view.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Dirección', 'Plazo', 'Componente', 'Instrucciones']);
-    expect(view.textContent).toContain('Abrir esta invitación no registra una respuesta.');
+    // Sin el recuadro «Antes de responder»: solo la frase clínica corta junto a la respuesta.
+    expect(view.textContent).not.toContain('Antes de responder');
+    expect(view.textContent).not.toContain('Abrir esta invitación no registra una respuesta.');
+    expect(view.textContent).toContain('Confirmar es solo tu intención de asistir: el hospital verificará tu identidad, grupo y elegibilidad antes de cualquier donación.');
   });
 
   it.each([
@@ -135,6 +138,48 @@ describe('Detalle de invitación', () => {
     click(view.querySelector('a[href="/donante/invitaciones"]'));
     await settle();
     expect(view.textContent).toContain('No podrá asistir');
+  });
+
+  it('los avisos de la respuesta van debajo de los botones, para que no se muevan al aparecer', async () => {
+    const view = renderRoute('/donante/invitaciones/2a09d4b1-2c3d-4e5f-9a01-1b2c3d4e5f62');
+    await settle();
+    const reject = buttonByText(view, 'No podré asistir');
+    const live = view.querySelector('main [aria-live="polite"].live-slot');
+    expect(reject && live && Boolean(reject.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    click(reject);
+    await settle();
+    expect(live?.textContent).toContain('Indicaste que no podrás asistir.');
+  });
+
+  it('al cambiar otra vez, la zona del aviso no se achica: el aviso anterior sigue mientras se guarda', async () => {
+    const view = renderRoute('/donante/invitaciones/2a09d4b1-2c3d-4e5f-9a01-1b2c3d4e5f62');
+    await settle();
+    click(buttonByText(view, 'No podré asistir'));
+    await settle();
+    const live = () => view.querySelector('main [aria-live="polite"].live-slot')?.textContent ?? '';
+    click(buttonByText(view, 'Confirmar intención de asistir'));
+    // Si el aviso se quitara mientras se guarda, la página se acortaría y, con el scroll al fondo, se movería entera.
+    expect(live()).toContain('Indicaste que no podrás asistir.');
+    expect(live()).toContain('Guardando tu respuesta…');
+    await settle();
+    expect(live()).toContain('Confirmaste tu intención de asistir.');
+    expect(live()).not.toContain('Guardando tu respuesta…');
+    expect(view.querySelector('main [data-saving-status]')).not.toBeNull();
+  });
+
+  it('si un segundo cambio falla, no queda el aviso de éxito anterior junto al error', async () => {
+    const api = stubDonorApi();
+    const view = renderRoute('/donante/invitaciones/2a09d4b1-2c3d-4e5f-9a01-1b2c3d4e5f62');
+    await settle();
+    click(buttonByText(view, 'No podré asistir'));
+    await settle();
+    const live = () => view.querySelector('main [aria-live="polite"].live-slot')?.textContent ?? '';
+    expect(live()).toContain('Indicaste que no podrás asistir.');
+    api.writeStatus = 503;
+    click(buttonByText(view, 'Confirmar intención de asistir'));
+    await settle();
+    expect(live()).toBe('');
+    expect(view.querySelector('main [role="alert"]')).not.toBeNull();
   });
 
   it('una invitación inexistente muestra un mensaje neutral', async () => {

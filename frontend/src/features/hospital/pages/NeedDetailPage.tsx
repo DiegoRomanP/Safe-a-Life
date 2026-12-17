@@ -7,11 +7,12 @@ import { Alert } from '../../../components/ui/Alert.js';
 import { Badge } from '../../../components/ui/Badge.js';
 import { Button } from '../../../components/ui/Button.js';
 import { bloodTypeLabel, formatDateTime } from '../../../lib/format.js';
+import { PANEL_REFRESH_MS, usePolling } from '../../../lib/usePolling.js';
 import { ActionError } from '../components/ActionError.js';
 import { CoverageSection } from '../components/CoverageSection.js';
 import type { BatchRequestResult } from '../types.js';
 import { useHospital } from '../HospitalContext.js';
-import { needCode, needStatusLabel, urgencyLabel } from '../labels.js';
+import { isLiveNeed, needCode, needStatusLabel, urgencyLabel } from '../labels.js';
 
 const backLink = (
   <Link to="/hospital/necesidades" className="self-start rounded font-semibold text-petrol underline underline-offset-4">
@@ -42,10 +43,11 @@ function invitationDetail(invitation: BatchRequestResult | null | undefined): st
 // la proyección de listOwnNeedResponses: de las respuestas solo se muestran
 // las confirmadas, con nombre, código, grupo declarado y hora. «Publicar e
 // invitar» activa el borrador y pide el primer lote en la misma acción (ADR-008);
-// cancelar usa transitionOwnHospitalNeed y pide confirmación.
+// cancelar usa transitionOwnHospitalNeed y pide confirmación. Mientras puede recibir respuestas, el avance «N de M» se
+// revalida solo cada PANEL_REFRESH_MS (H5.2). El mapa de cobertura no entra en esa vuelta: tiene su propio tope por hora.
 export function NeedDetailPage() {
   const { needId = '' } = useParams();
-  const { needs, sites, transitionNeed, publishNeed } = useHospital();
+  const { needs, sites, transitionNeed, publishNeed, refreshNeeds } = useHospital();
   const location = useLocation();
   const navigate = useNavigate();
   // `extra`: lo que ocurrió con el lote de invitaciones (solo al publicar).
@@ -55,6 +57,7 @@ export function NeedDetailPage() {
   });
   const noticeRef = useRef<HTMLDivElement>(null);
   const need = needs.find((item) => item.needId === needId);
+  usePolling(() => void refreshNeeds(), PANEL_REFRESH_MS, need !== undefined && isLiveNeed(need.status));
 
   const {
     open: publishingOpen,
