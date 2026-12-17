@@ -1,10 +1,12 @@
-import { compose, type RenderedEmail } from './common.js';
+import type { RenderedEmail } from './common.js';
+import { unCorreo } from './email-builder.js';
 
 export type InvitacionAdminData = Readonly<{ hospitalName: string; link: string }>;
 
 export function invitacionAdmin({ hospitalName, link }: InvitacionAdminData): RenderedEmail {
-  return compose('Invitación como administrador hospitalario', [
-    `Te invitaron a administrar las necesidades de sangre de ${hospitalName}. Abre el enlace para aceptar y crear tu contraseña.`,
-    'Si no esperabas este mensaje, ignóralo.',
-  ], link);
+  return unCorreo('Invitación como administrador hospitalario')
+    .parrafo(`Te invitaron a administrar las necesidades de sangre de ${hospitalName}. Abre el enlace para aceptar y crear tu contraseña.`)
+    .parrafo('Si no esperabas este mensaje, ignóralo.')
+    .enlace(link)
+    .build();
 }
