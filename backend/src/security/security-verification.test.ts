@@ -222,6 +222,10 @@ describe('Verificacion de seguridad — Laboratorios 1-3 y OWASP Top 10', () => 
 
     const closedTransition = evaluateManualTransition('cerrada', '2027-01-01T00:00:00Z', new Date('2026-12-01T00:00:00Z'), 'activa');
     expect(closedTransition.ok).toBe(false);
+    expect(evaluateManualTransition('cancelada', '2027-01-01T00:00:00Z', new Date('2026-12-01T00:00:00Z'), 'activa')).toEqual({ ok: false, reason: 'terminal' });
+    expect(evaluateManualTransition('borrador', '2026-11-01T00:00:00Z', new Date('2026-12-01T00:00:00Z'), 'activa')).toEqual({ ok: false, reason: 'terminal' });
+    expect(evaluateManualTransition('activa', '2026-11-01T00:00:00Z', new Date('2026-12-01T00:00:00Z'), 'cancelada')).toEqual({ ok: false, reason: 'terminal' });
+    expect(evaluateManualTransition('borrador', '2026-11-01T00:00:00Z', new Date('2026-12-01T00:00:00Z'), 'cancelada')).toEqual({ ok: true });
   });
 
   it('Lab 3.1 XSS: escapa etiquetas HTML en plantillas, aplica CSP estricta y cookies HttpOnly', () => {

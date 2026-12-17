@@ -66,11 +66,32 @@ describe('evaluación de una transición manual', () => {
   it('acepta borrador → activa solo antes del vencimiento', () => {
     expect(evaluateManualTransition('borrador', FUTURE, NOW, 'activa')).toEqual({ ok: true });
     expect(evaluateManualTransition('borrador', PAST, NOW, 'activa')).toEqual({ ok: false, reason: 'terminal' });
+    expect(evaluateManualTransition('borrador', NOW.toISOString(), NOW, 'activa')).toEqual({ ok: false, reason: 'terminal' });
   });
 
-  it('un estado almacenado no terminal que ya venció es terminal para la transición', () => {
-    expect(evaluateManualTransition('activa', PAST, NOW, 'cerrada')).toEqual({ ok: false, reason: 'terminal' });
-    expect(evaluateManualTransition('borrador', PAST, NOW, 'cancelada')).toEqual({ ok: false, reason: 'terminal' });
+  it('acepta borrador → cancelada antes y después del vencimiento', () => {
+    expect(evaluateManualTransition('borrador', FUTURE, NOW, 'cancelada')).toEqual({ ok: true });
+    expect(evaluateManualTransition('borrador', PAST, NOW, 'cancelada')).toEqual({ ok: true });
+    expect(evaluateManualTransition('borrador', NOW.toISOString(), NOW, 'cancelada')).toEqual({ ok: true });
+  });
+
+  it('rechaza borrador vencido → cerrada y cualquier transición desde activa o meta_alcanzada vencidas', () => {
+    expect(evaluateManualTransition('borrador', PAST, NOW, 'cerrada')).toEqual({ ok: false, reason: 'terminal' });
+    for (const from of ['activa', 'meta_alcanzada'] as const) {
+      for (const target of ['activa', 'cerrada', 'cancelada'] as const) {
+        expect(evaluateManualTransition(from, PAST, NOW, target)).toEqual({ ok: false, reason: 'terminal' });
+        expect(evaluateManualTransition(from, NOW.toISOString(), NOW, target)).toEqual({ ok: false, reason: 'terminal' });
+      }
+    }
+  });
+
+  it('cerrada, cancelada y vencida son terminales hacia cualquier destino', () => {
+    for (const from of ['cerrada', 'cancelada', 'vencida'] as const) {
+      for (const target of NEED_STATUSES) {
+        expect(evaluateManualTransition(from, FUTURE, NOW, target)).toEqual({ ok: false, reason: 'terminal' });
+        expect(evaluateManualTransition(from, PAST, NOW, target)).toEqual({ ok: false, reason: 'terminal' });
+      }
+    }
   });
 
   it('distingue terminal de transición no permitida', () => {
