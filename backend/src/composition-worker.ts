@@ -2,10 +2,8 @@ import { fileURLToPath } from 'node:url';
 import type { WorkerConfig } from './config/env.js';
 import { createOutboxProcessor } from './modules/email-delivery/application/process-outbox.js';
 import { createWorkerLoop } from './modules/email-delivery/application/worker-loop.js';
-import { createDevMailboxSender } from './modules/email-delivery/infrastructure/dev-mailbox-sender.js';
-import { FakeEmailSender } from './modules/email-delivery/infrastructure/fake-sender.js';
+import { elegirKit } from './modules/email-delivery/infrastructure/email-kit.js';
 import { createOutboxRpcGateway } from './modules/email-delivery/infrastructure/outbox-rpc-gateway.js';
-import { createResendSender } from './modules/email-delivery/infrastructure/resend-sender.js';
 import { createPurgeJob } from './modules/privacy-requests/application/purge-job.js';
 import { createPrivacyPurgeRpcGateway } from './modules/privacy-requests/infrastructure/privacy-requests-rpc-gateway.js';
 import { deriveHmacKey, hmacSha256Hex } from './shared/crypto/hmac.js';
@@ -20,12 +18,14 @@ import type { EmailSender } from './modules/email-delivery/application/email-sen
 /** Las purgas no son urgentes: cada 10 minutos basta (la ventana más corta es de 15 min). */
 const PURGE_EVERY_MS = 10 * 60_000;
 
+const DEV_MAILBOX_DIR = fileURLToPath(new URL('../.dev-mailbox/', import.meta.url));
+
 /**
  * Con Resend la allowlist falla cerrada (vacía = Set vacío, no sale nada); solo el comodín explícito `*` (modo demo,
  * decisión 2026-11-27) la quita. Con el remitente falso y el buzón local no hay envío real que restringir (RF-EML-04).
  */
 export function resolveInboxAllowlist(email: Pick<WorkerConfig['email'], 'provider' | 'inboxAllowlist' | 'inboxAllowAll'>): ReadonlySet<string> | null {
-  return email.provider === 'resend' && !email.inboxAllowAll ? new Set(email.inboxAllowlist) : null;
+  return elegirKit(email, DEV_MAILBOX_DIR).destinatariosPermitidos();
 }
 
 export interface WorkerOverrides {
@@ -55,12 +55,10 @@ export function buildWorker(config: WorkerConfig, logger: Logger, overrides: Wor
     ledgerHmac: (userId) => hmacSha256Hex(ledgerKey, userId),
   });
 
-  const sender = overrides.sender ?? (config.email.provider === 'resend'
-    ? createResendSender({ apiKey: config.email.resendApiKey as string, from: config.email.from })
-    : config.email.provider === 'dev-mailbox'
-      ? createDevMailboxSender(fileURLToPath(new URL('../.dev-mailbox/', import.meta.url)))
-      : new FakeEmailSender());
-  const inboxAllowlist = resolveInboxAllowlist(config.email);
+  // Abstract Factory: el enviador y la lista de bandejas permitidas salen siempre del mismo kit.
+  const kit = elegirKit(config.email, DEV_MAILBOX_DIR);
+  const sender = overrides.sender ?? kit.crearEnviador();
+  const inboxAllowlist = kit.destinatariosPermitidos();
 
   const processor = createOutboxProcessor({
     gateway, sender, keyring: config.secrets.outboxKeyring, appPublicUrl: config.appPublicUrl, inboxAllowlist,
