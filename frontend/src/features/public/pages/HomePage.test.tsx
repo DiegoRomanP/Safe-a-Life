@@ -32,6 +32,13 @@ describe('PUB-01 Inicio público', () => {
     ]);
   });
 
+  it('ofrece activar cuenta con enlace del hospital sin usar jerga de reclamo', () => {
+    const view = renderRoute('/');
+    const link = view.querySelector('a[href="/activar-cuenta"]');
+    expect(link?.textContent).toBe('Activar cuenta con enlace del hospital');
+    expect(view.textContent).not.toContain('Reclamar alta asistida');
+  });
+
   it('aclara que es un prototipo académico sin promesas clínicas', () => {
     const text = renderRoute('/').textContent ?? '';
     expect(text).toContain('Trabaja únicamente con datos sintéticos y no determina elegibilidad médica.');

@@ -60,7 +60,7 @@ export function AssistedSignupsPage() {
     setName('');
     setNotice({
       message: 'Solicitud de alta procesada',
-      detail: 'Si corresponde, la persona recibirá un enlace de un solo uso para reclamar su cuenta.',
+      detail: 'Si corresponde, la persona recibirá un enlace de un solo uso para activar su cuenta.',
     });
   }
 
@@ -74,7 +74,7 @@ export function AssistedSignupsPage() {
 
   return (
     <>
-      <PageHeader title="Altas asistidas" description="Invita a una persona a reclamar y completar su propia cuenta." />
+      <PageHeader title="Altas asistidas" description="Invita a una persona a activar y completar su propia cuenta." />
       <Alert tone="info" title="Respuesta neutral">
         El resultado será el mismo aunque el correo ya exista, para evitar enumeración de cuentas.
       </Alert>
@@ -116,7 +116,7 @@ export function AssistedSignupsPage() {
             </Field>
             <div className="flex flex-col items-start gap-2">
               <Button type="submit">Enviar invitación</Button>
-              <p className="text-sm text-muted">El enlace de reclamo dura 24 horas y es de un solo uso.</p>
+              <p className="text-sm text-muted">El enlace de activación dura 24 horas y es de un solo uso.</p>
             </div>
           </form>
         </Card>

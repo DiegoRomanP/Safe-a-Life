@@ -162,7 +162,7 @@ describe('Enlace nuevo en la misma pestaña', () => {
     const router = createMemoryRouter(routes, { initialEntries: [`${path}#${'tok_primero_sintetico_'.padEnd(45, 'x')}`] });
     const view = render(<RouterProvider router={router} />);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe(path === '/cambiar-correo' ? 'Enlace de cambio de correo no disponible' : 'Enlace usado o vencido');
+    expect(view.querySelector('h1')?.textContent).toBe(path === '/cambiar-correo' ? 'Enlace de cambio de correo no disponible' : 'Enlace vencido');
     status = 200;
     await act(() => router.navigate(`${path}#${'tok_segundo_sintetico_'.padEnd(45, 'y')}`));
     await settle();
