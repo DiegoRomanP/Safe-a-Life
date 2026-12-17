@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { OutboxKeyring } from '../../../shared/crypto/outbox-cipher.js';
+import { sealPayload, type OutboxKeyring } from '../../../shared/crypto/outbox-cipher.js';
 import { FakeEmailSender } from '../infrastructure/fake-sender.js';
 import { sealEmailPayload, type EmailPayload } from './email-payload.js';
 import { createOutboxProcessor } from './process-outbox.js';
@@ -162,6 +162,67 @@ describe('procesamiento del outbox', () => {
 
     expect(sent?.text).toContain(`https://app.example.test/restablecer-contrasena#${TOKEN}`);
     expect(sent?.subject).not.toContain(TOKEN);
+  });
+
+  it('para recuperación con intent password_setup envía el correo de creación de contraseña tras registro', async () => {
+    let sent: { subject: string; text: string; html: string } | undefined;
+    const sender = new FakeEmailSender();
+    const original = sender.send.bind(sender);
+    sender.send = async (m) => { sent = m; return original(m); };
+    const { processor, recorded } = harness([
+      message({ kind: 'recuperacion', payload: { recipient: 'donante@example.test', token: TOKEN, intent: 'password_setup' } }),
+    ], { sender });
+
+    const summary = await processor.runOnce();
+
+    expect(summary).toEqual({ claimed: 1, sent: 1, failed: 0, retried: 0, skipped: 0 });
+    expect(recorded[0].outcome).toBe('ok');
+    expect(sent?.subject).toBe('Crea tu contraseña para activar tu cuenta');
+    expect(sent?.subject).not.toContain(TOKEN);
+    expect(sent?.text).toContain('Tu correo quedó verificado.');
+    expect(sent?.text).toContain(`https://app.example.test/restablecer-contrasena#${TOKEN}`);
+    expect(sent?.html).toContain(`href="https://app.example.test/restablecer-contrasena#${TOKEN}"`);
+    expect(sent?.text.replace(/https:\/\/\S+/g, '')).not.toMatch(/restablec|si no fuiste t[uú]|ignora/i);
+  });
+
+  it('para recuperación con payload legado sin intent aplica la variante de restablecimiento por defecto', async () => {
+    let sent: { subject: string; text: string; html: string } | undefined;
+    const sender = new FakeEmailSender();
+    const original = sender.send.bind(sender);
+    sender.send = async (m) => { sent = m; return original(m); };
+    const outboxId = '60000000-0000-4000-8000-000000000001';
+    const { processor, recorded } = harness([
+      message({
+        outboxId,
+        kind: 'recuperacion',
+        sealedPayload: sealPayload(KEYRING, JSON.stringify({ recipient: 'donante@example.test', token: TOKEN }), outboxId),
+      }),
+    ], { sender });
+
+    const summary = await processor.runOnce();
+
+    expect(summary).toEqual({ claimed: 1, sent: 1, failed: 0, retried: 0, skipped: 0 });
+    expect(recorded[0].outcome).toBe('ok');
+    expect(sent?.subject).toBe('Restablece tu contraseña');
+    expect(sent?.text).toContain(`https://app.example.test/restablecer-contrasena#${TOKEN}`);
+    expect(sent?.text).toContain('Si no fuiste tú, ignora este mensaje.');
+  });
+
+  it('para recuperación con intent inválido registra fallo permanente sin llamar al proveedor', async () => {
+    const outboxId = '60000000-0000-4000-8000-000000000001';
+    const { processor, recorded, sender } = harness([
+      message({
+        outboxId,
+        kind: 'recuperacion',
+        sealedPayload: sealPayload(KEYRING, JSON.stringify({ recipient: 'donante@example.test', token: TOKEN, intent: 'invalido' }), outboxId),
+      }),
+    ]);
+
+    const summary = await processor.runOnce();
+
+    expect(summary.failed).toBe(1);
+    expect(sender.records).toHaveLength(0);
+    expect(recorded[0].outcome).toBe('permanente');
   });
 
   it('para una invitación envía botones accionables y plazo de notAfter en hora de Lima', async () => {

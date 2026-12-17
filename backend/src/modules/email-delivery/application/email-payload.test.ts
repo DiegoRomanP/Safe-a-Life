@@ -96,4 +96,52 @@ describe('payload cifrado del correo', () => {
       expect(() => openEmailPayload(KEYRING, ID, sealPayload(KEYRING, JSON.stringify({ token: TOKEN, otro: 'x' }), ID))).toThrow(SealedPayloadError);
     });
   });
+
+  describe('recuperación e intención en payload sellado', () => {
+    it.each(['recovery', 'password_setup'] as const)('ida y vuelta con intent %s', (intent) => {
+      const payload = { recipient: 'd@example.test', token: TOKEN, intent };
+      const sealed = sealEmailPayload(KEYRING, ID, payload);
+
+      expect(openEmailPayload(KEYRING, ID, sealed)).toEqual(payload);
+    });
+
+    it('un payload legado de recuperación sin intent abre y usa recovery por defecto al renderizar', () => {
+      const legacySealed = sealPayload(KEYRING, JSON.stringify({ recipient: 'd@example.test', token: TOKEN }), ID);
+      const opened = openEmailPayload(KEYRING, ID, legacySealed);
+      const email = renderEmail('recuperacion', opened, 'https://app.example.test');
+
+      expect(opened).toEqual({ recipient: 'd@example.test', token: TOKEN });
+      expect(email.subject).toBe('Restablece tu contraseña');
+      expect(email.text).toContain(`https://app.example.test/restablecer-contrasena#${TOKEN}`);
+      expect(email.text).toContain('Si no fuiste tú, ignora este mensaje.');
+    });
+
+    it('renderEmail aplica la variante password_setup cuando el payload la indica', () => {
+      const email = renderEmail('recuperacion', { recipient: 'd@example.test', token: TOKEN, intent: 'password_setup' }, 'https://app.example.test');
+
+      expect(email.subject).toBe('Crea tu contraseña para activar tu cuenta');
+      expect(email.text).toContain('Tu correo quedó verificado.');
+      expect(email.text).toContain(`https://app.example.test/restablecer-contrasena#${TOKEN}`);
+      expect(email.text.replace(/https:\/\/\S+/g, '')).not.toMatch(/restablec|si no fuiste t[uú]|ignora/i);
+    });
+
+    it('renderEmail aplica la variante recovery cuando el payload la indica explícitamente', () => {
+      const email = renderEmail('recuperacion', { recipient: 'd@example.test', token: TOKEN, intent: 'recovery' }, 'https://app.example.test');
+
+      expect(email.subject).toBe('Restablece tu contraseña');
+      expect(email.text).toContain('Si no fuiste tú, ignora este mensaje.');
+    });
+
+    it.each(['otro', '', 123, null, true])('rechaza valores inválidos de intent (%s) con SealedPayloadError', (badIntent) => {
+      const forged = sealPayload(KEYRING, JSON.stringify({ recipient: 'd@example.test', token: TOKEN, intent: badIntent }), ID);
+
+      expect(() => openEmailPayload(KEYRING, ID, forged)).toThrow(SealedPayloadError);
+      expect(() => renderEmail('recuperacion', { token: TOKEN, intent: badIntent as never }, 'https://app.example.test')).toThrow(SealedPayloadError);
+    });
+
+    it('rechaza intent en otros tipos de correo', () => {
+      expect(() => renderEmail('verificacion_email', { token: TOKEN, intent: 'recovery' }, 'https://app.example.test')).toThrow(SealedPayloadError);
+      expect(() => renderEmail('cambio_email', { token: TOKEN, intent: 'password_setup' }, 'https://app.example.test')).toThrow(SealedPayloadError);
+    });
+  });
 });

@@ -1,5 +1,7 @@
 import { openPayload, sealPayload, SealedPayloadError, type OutboxKeyring } from '../../../shared/crypto/outbox-cipher.js';
-import { actionLink, renderTemplate, type ActionRoute, type EmailKind, type RenderedEmail } from '../templates/index.js';
+import {
+  actionLink, RECOVERY_INTENTS, renderTemplate, type ActionRoute, type EmailKind, type RecoveryIntent, type RenderedEmail,
+} from '../templates/index.js';
 import { formatDeadline } from './format-date.js';
 
 /**
@@ -14,6 +16,7 @@ export type EmailPayload = Readonly<{
   hospitalName?: string;
   sitePublicName?: string;
   deadline?: string;
+  intent?: RecoveryIntent;
 }>;
 
 const ROUTE: Readonly<Record<EmailKind, ActionRoute>> = Object.freeze({
@@ -25,8 +28,10 @@ const ROUTE: Readonly<Record<EmailKind, ActionRoute>> = Object.freeze({
   invitacion_admin: '/invitacion-administrador',
 });
 
-const KEYS = ['recipient', 'token', 'rejectToken', 'hospitalName', 'sitePublicName', 'deadline'] as const;
+const KEYS = ['recipient', 'token', 'rejectToken', 'hospitalName', 'sitePublicName', 'deadline', 'intent'] as const;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
+const isRecoveryIntent = (value: unknown): value is RecoveryIntent =>
+  typeof value === 'string' && (RECOVERY_INTENTS as readonly string[]).includes(value);
 
 /** Cifra el payload con el id del outbox como AAD: no sirve en otra fila. */
 export function sealEmailPayload(keyring: OutboxKeyring, outboxId: string, payload: EmailPayload): string {
@@ -50,6 +55,7 @@ export function openEmailPayload(keyring: OutboxKeyring, outboxId: string, seale
     if (record[key] !== undefined && (typeof record[key] !== 'string' || (record[key] as string).length > 300)) throw new SealedPayloadError();
   }
   if (record.recipient !== undefined && !EMAIL.test(record.recipient as string)) throw new SealedPayloadError();
+  if (record.intent !== undefined && !isRecoveryIntent(record.intent)) throw new SealedPayloadError();
   return Object.freeze({ ...record }) as EmailPayload;
 }
 
@@ -60,6 +66,7 @@ export type EmailContext = Readonly<{ display?: Readonly<{ hospitalName: string;
 export function renderEmail(kind: EmailKind, payload: EmailPayload, appPublicUrl: string, context: EmailContext = {}): RenderedEmail {
   // `rejectToken` existe solo en la invitación al donante: en otro tipo, o ausente en ella, el payload no es válido.
   if ((payload.rejectToken !== undefined) !== (kind === 'invitacion')) throw new SealedPayloadError();
+  if (payload.intent !== undefined && (kind !== 'recuperacion' || !isRecoveryIntent(payload.intent))) throw new SealedPayloadError();
   let link: string;
   let rejectLink = '';
   try {
@@ -89,6 +96,6 @@ export function renderEmail(kind: EmailKind, payload: EmailPayload, appPublicUrl
     case 'cambio_email':
       return renderTemplate('cambio_email', { link });
     case 'recuperacion':
-      return renderTemplate('recuperacion', { link });
+      return renderTemplate('recuperacion', { link, intent: payload.intent ?? 'recovery' });
   }
 }

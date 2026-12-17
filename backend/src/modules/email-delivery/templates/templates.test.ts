@@ -117,6 +117,43 @@ describe('plantillas de correo', () => {
     expect(Object.isFrozen(a)).toBe(true);
     expect(a).toEqual(b);
   });
+
+  it('recuperacion mantiene el copy de restablecimiento cuando intent es recovery o está ausente', () => {
+    const byDefault = renderTemplate('recuperacion', { link: LINK });
+    const explicit = renderTemplate('recuperacion', { link: LINK, intent: 'recovery' });
+
+    expect(byDefault).toEqual(explicit);
+    expect(explicit.subject).toBe('Restablece tu contraseña');
+    expect(explicit.subject).not.toContain(TOKEN);
+    expect(explicit.text).toContain('Recibimos una solicitud para restablecer tu contraseña.');
+    expect(explicit.text).toContain('Si no fuiste tú, ignora este mensaje.');
+    expect(explicit.text).toContain(LINK);
+    expect(explicit.text).toContain(ACADEMIC_DISCLAIMER);
+    expect(explicit.html).toContain(`<p><a href="${LINK}">${LINK}</a></p>`);
+  });
+
+  it('recuperacion con intent password_setup usa asunto y copy de activación tras registro', () => {
+    const email = renderTemplate('recuperacion', { link: LINK, intent: 'password_setup' });
+    const all = `${email.subject}\n${email.text}\n${email.html}`;
+
+    expect(Object.isFrozen(email)).toBe(true);
+    expect(email.subject).toBe('Crea tu contraseña para activar tu cuenta');
+    expect(email.subject).not.toContain(TOKEN);
+    expect(email.subject).not.toMatch(/https?:|#/);
+    expect(email.text).toContain('Tu correo quedó verificado.');
+    expect(email.text).toContain('crear tu contraseña');
+    expect(email.text).toContain('completar tu perfil');
+    expect(email.text).toContain(LINK);
+    expect(email.text).toContain(ACADEMIC_DISCLAIMER);
+    expect(email.html).toContain(`<p><a href="${LINK}">${LINK}</a></p>`);
+    expect(all).not.toMatch(/restablec|si no fuiste t[uú]|ignora/i);
+    expect(all).not.toMatch(/\b(O|A|B|AB)[+-]\b|O_NEG|AB_POS|grupo sangu|tipo de sangre/i);
+    expect(all).not.toMatch(/latitud|longitud|-12\.\d|kil[oó]metro|distancia|paciente|cirug|transfusi[oó]n segura|reconocimiento/i);
+  });
+
+  it('recuperacion rechaza una intención desconocida', () => {
+    expect(() => renderTemplate('recuperacion', { link: LINK, intent: 'otro' as never })).toThrow(RangeError);
+  });
 });
 
 describe('actionLink', () => {
