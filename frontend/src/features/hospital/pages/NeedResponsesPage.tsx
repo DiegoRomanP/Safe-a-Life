@@ -7,6 +7,7 @@ import { Alert } from '../../../components/ui/Alert.js';
 import { Badge } from '../../../components/ui/Badge.js';
 import { bloodTypeLabel, formatDateTime } from '../../../lib/format.js';
 import { useDemoQuery } from '../../../lib/useDemoQuery.js';
+import { responseLabel } from '../../invitation/labels.js';
 import { fetchNeedResponses } from '../api.js';
 import { needCode } from '../labels.js';
 import type { NeedResponse, NeedResponses } from '../types.js';
@@ -45,7 +46,7 @@ function ResponseList({ data }: { data: NeedResponses }) {
         {`${confirmedIntentCount} ${confirmedIntentCount === 1 ? 'intención confirmada' : 'intenciones confirmadas'}`}
       </p>
       {items.length === 0 ? (
-        <EmptyState message="Todavía no hay invitaciones" detail="Cuando envíes un lote, aquí verás el estado de cada invitación." />
+        <EmptyState title="Aún no hay respuestas" message="Todavía no hay invitaciones" detail="Cuando envíes un lote, aquí verás el estado de cada invitación." />
       ) : (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface px-6">
           {items.map((item) => <ResponseRow key={item.needDonorCode} item={item} />)}
@@ -63,7 +64,7 @@ function ResponseRow({ item }: { item: NeedResponse }) {
           <p className="font-semibold text-ink">{item.donorName}</p>
           <p className="text-sm text-muted">{`${item.needDonorCode} · Grupo declarado ${bloodTypeLabel(item.declaredBloodType)} · ${formatDateTime(item.responseRecordedAt)}`}</p>
         </div>
-        <Badge tone="success">Intención confirmada</Badge>
+        <Badge tone="success">{responseLabel.confirmada}</Badge>
       </li>
     );
   }
@@ -73,7 +74,7 @@ function ResponseRow({ item }: { item: NeedResponse }) {
         <p className="font-semibold text-ink">{item.needDonorCode}</p>
         <p className="text-sm text-muted">{`${validityLabel[item.validity]} · Entrega ${deliveryLabel[item.delivery].toLowerCase()}`}</p>
       </div>
-      <Badge tone={item.response === 'rechazada' ? 'neutral' : 'info'}>{item.response === 'rechazada' ? 'No podrá asistir' : 'Sin respuesta'}</Badge>
+      <Badge tone={item.response === 'rechazada' ? 'neutral' : 'info'}>{responseLabel[item.response]}</Badge>
     </li>
   );
 }

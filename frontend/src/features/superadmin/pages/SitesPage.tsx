@@ -47,14 +47,17 @@ const SITE_MAP_LABELS = {
 // sedes son datos públicos del hospital: no incluyen donantes.
 export function SitesPage() {
   const { hospitals, sites, createSite, approveSite } = useSuperadmin();
-  const [hospitalFilter, setHospitalFilter] = useState('');
-  // «Revisar» desde Tareas llega con ?estado=revision.
-  const [searchParams] = useSearchParams();
-  const [stateFilter, setStateFilter] = useState(() => {
-    const requested = searchParams.get('estado') ?? '';
-    // hasOwn y no `in`/indexación: «constructor» o «toString» no son estados.
-    return Object.hasOwn(stateLabel, requested) ? requested : '';
-  });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedState = searchParams.get('estado') ?? '';
+  // hasOwn y no `in`/indexación: «constructor» o «toString» no son estados.
+  const stateFilter = Object.hasOwn(stateLabel, requestedState) ? requestedState as SiteState : '';
+  const hospitalFilter = searchParams.get('hospital') ?? '';
+  function updateFilter(key: 'hospital' | 'estado', value: string) {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  }
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ hospital: '', name: '', address: '', latitude: '', longitude: '' });
   const [errors, setErrors] = useState<Errors>({});
@@ -121,7 +124,7 @@ export function SitesPage() {
               {...control}
               options={[{ value: '', label: 'Todos los hospitales' }, ...hospitalOptions]}
               value={hospitalFilter}
-              onChange={(event) => setHospitalFilter(event.target.value)}
+              onChange={(event) => updateFilter('hospital', event.target.value)}
             />
           )}
         </Field>
@@ -136,7 +139,7 @@ export function SitesPage() {
                 { value: 'inactiva', label: 'Inactiva' },
               ]}
               value={stateFilter}
-              onChange={(event) => setStateFilter(event.target.value)}
+              onChange={(event) => updateFilter('estado', event.target.value)}
             />
           )}
         </Field>
@@ -151,7 +154,7 @@ export function SitesPage() {
         {`${visible.length} ${visible.length === 1 ? 'sede' : 'sedes'}`}
       </p>
       {visible.length === 0 ? (
-        <EmptyState message="No hay sedes con esos filtros" detail="Cambia el hospital, el estado o la búsqueda." />
+        <EmptyState title="Sin resultados" message="No hay sedes con esos filtros" detail="Cambia el hospital, el estado o la búsqueda." />
       ) : (
         <TableScroll label="Sedes">
           <table className="w-full min-w-[760px] text-left">

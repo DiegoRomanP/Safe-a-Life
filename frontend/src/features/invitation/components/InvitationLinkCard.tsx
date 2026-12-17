@@ -15,6 +15,8 @@ export type InvitationActionPreview = {
   expiresAt: string;
 };
 
+export const INTENT_NOTICE = 'Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.';
+
 const copy = {
   confirmar: {
     title: '¿Deseas registrar tu intención de asistir?',
@@ -109,7 +111,8 @@ export function InvitationLinkCard({ preview, onConfirm, onUnavailable }: Invita
         <dd className="text-ink">{formatDateTime(preview.expiresAt)}</dd>
       </dl>
       <Alert tone="info" title="Antes de responder">
-        {text.note}
+        <p>{text.note}</p>
+        <p>{INTENT_NOTICE}</p>
       </Alert>
       <div aria-live="assertive" className="live-slot">
         {failed && (

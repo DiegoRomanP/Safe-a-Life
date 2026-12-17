@@ -28,7 +28,7 @@ describe('DON-02 Mi perfil', () => {
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Mi perfil');
     expect(inputByLabel(view, 'Nombre')?.readOnly).toBe(true);
-    expect(inputByLabel(view, 'Correo')?.readOnly).toBe(true);
+    expect(inputByLabel(view, 'Correo electrónico')?.readOnly).toBe(true);
     expect(inputByLabel(view, 'Grupo declarado')?.value).toBe('A+');
   });
 
@@ -97,7 +97,7 @@ describe('DON-02 Mi perfil', () => {
     api.writeStatus = 401;
     save(view);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).toContain('Tu sesión terminó');
     expect(view.textContent).not.toContain(api.profile!.name);
   });

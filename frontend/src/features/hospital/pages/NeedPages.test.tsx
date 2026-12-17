@@ -128,6 +128,7 @@ describe('Lotes de invitación (reales)', () => {
     const view = renderRoute(`/hospital/necesidades/${B087}/lotes`);
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Lotes de invitación');
+    expect(view.textContent).toContain('Aún no hay lotes de invitación');
     expect(view.textContent).toContain('Todavía no hay lotes');
     await press(button(view, 'Solicitar lote'));
     await settle();
@@ -145,9 +146,19 @@ describe('Lotes de invitación (reales)', () => {
     await settle();
     await press(button(view, 'Solicitar lote'));
     await settle();
-    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('No había donantes compatibles disponibles');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('No se envió ningún correo. Crea una necesidad nueva con un radio mayor o prueba más tarde.');
     // H-18: un lote vacío no es un éxito.
     expect(view.querySelector('[aria-live="polite"]')?.textContent).not.toContain('Acción completada');
+  });
+
+  it('un único correo en cola se muestra en singular al solicitar el lote', async () => {
+    api().nextBatchSize = 1;
+    const view = renderRoute(`/hospital/necesidades/${B087}/lotes`);
+    await settle();
+    await press(button(view, 'Solicitar lote'));
+    await settle();
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Lote creado: 1 invitación');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('1 correo en cola de envío.');
   });
 
   it('una necesidad que no está activa no admite lotes', async () => {
@@ -181,8 +192,12 @@ describe('Respuestas (reales)', () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('Persona Confirmada');
     expect(rows[0]).toContain('Grupo declarado');
+    expect(rows[0]).toContain('Intención confirmada');
     expect(rows[1]).toContain('MNPQRSTVWX');
+    expect(rows[1]).toContain('Sin respuesta');
     expect(rows[1]).not.toMatch(/Grupo|@/);
+    expect(rows[2]).toContain('No podrá asistir');
+    expect(rows[2]).not.toMatch(/Grupo|@/);
     expect(view.textContent).toContain('1 intención confirmada');
     expect(view.textContent).toContain('no confirma aptitud');
   });
@@ -190,6 +205,7 @@ describe('Respuestas (reales)', () => {
   it('sin invitaciones muestra el estado vacío', async () => {
     const view = renderRoute(`/hospital/necesidades/${B087}/respuestas`);
     await settle();
+    expect(view.textContent).toContain('Aún no hay respuestas');
     expect(view.textContent).toContain('Todavía no hay invitaciones');
   });
 

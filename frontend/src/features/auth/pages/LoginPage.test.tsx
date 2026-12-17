@@ -63,7 +63,7 @@ function submit(view: Element): HTMLButtonElement {
 describe('AUTH-01 Inicio de sesión', () => {
   it('tiene un solo h1 y el aviso de uso académico', () => {
     const view = renderRoute('/ingresar');
-    expect([...view.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Iniciar sesión']);
+    expect([...view.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Ingresar']);
     expect(view.textContent).toContain('No ingreses datos reales en este prototipo.');
   });
 
@@ -171,7 +171,7 @@ describe('AUTH-01 Inicio de sesión', () => {
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain(failure === 'network' ? unverifiedSessionWarning : rejectedMessage);
     expect(requests).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(outsideLive(view)).toBe(before);
     expect(view.textContent).not.toMatch(/Persona sintética|AUTHENTICATION_REQUIRED|Fallo de red sintético/);
     expect([localStorage.length, sessionStorage.length]).toEqual(storage);
@@ -211,7 +211,7 @@ describe('AUTH-01 Inicio de sesión', () => {
     const message = view.querySelector('[aria-live="polite"]')?.textContent ?? '';
     expect(message).toContain(unverifiedSessionWarning);
     expect(message).not.toContain('Sesión iniciada');
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(outsideLive(view)).toBe(before);
     expect(view.textContent).not.toContain('Persona sintética');
     expect([localStorage.length, sessionStorage.length]).toEqual(storage);
@@ -242,7 +242,7 @@ describe('AUTH-01 Inicio de sesión', () => {
     expect(message).not.toContain('Sesión iniciada');
     expect(message).not.toMatch(/superadmin|Persona sintética/);
     expect(requests).toEqual(expectedRequests);
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(outsideLive(view)).toBe(before);
     expect([localStorage.length, sessionStorage.length]).toEqual(storage);
     expect(vi.getTimerCount()).toBe(0);
@@ -286,7 +286,7 @@ describe('AUTH-01 Inicio de sesión', () => {
     click(view.querySelector('a[href="/recuperar-acceso"]'));
     expect.soft(view.querySelector('h1')?.textContent).toBe('Solicitar enlace de recuperación');
     click(view.querySelector('a[href="/ingresar"]'));
-    expect.soft(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect.soft(view.querySelector('h1')?.textContent).toBe('Ingresar');
     fillLogin(view); submit(view);
     expect.soft(requests.map(({ url }) => url)).toEqual(['/api/v1/auth/sessions']);
     const postsWhilePending = loginReplies.length;
@@ -350,7 +350,7 @@ describe('AUTH-01 Inicio de sesión', () => {
     click(view.querySelector('a[href="/recuperar-acceso"]'));
     expect.soft(view.querySelector('h1')?.textContent).toBe('Solicitar enlace de recuperación');
     click(view.querySelector('a[href="/ingresar"]'));
-    expect.soft(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect.soft(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect.soft(requests.map(({ url }) => url)).toEqual(['/api/v1/auth/sessions']);
 
     await act(async () => {

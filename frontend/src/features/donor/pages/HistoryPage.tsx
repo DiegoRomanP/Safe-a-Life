@@ -34,7 +34,7 @@ export function HistoryPage() {
 
 function HistoryList({ history }: { history: HistoryEntry[] }) {
   return history.length === 0 ? (
-    <EmptyState message="Todavía no respondiste invitaciones" detail="Cuando respondas una, aparecerá aquí." />
+    <EmptyState title="Aún no hay respuestas en tu historial" message="Todavía no respondiste invitaciones" detail="Cuando respondas una, aparecerá aquí." />
   ) : (
     <Card title="Registro inmutable">
       <p className="-mt-2 mb-6 text-sm text-muted">Ordenado del más reciente al más antiguo.</p>

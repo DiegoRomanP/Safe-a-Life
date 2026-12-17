@@ -90,7 +90,7 @@ export function AssistedSignupsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Nueva invitación">
           <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
-            <Field label="Correo" error={errors.email} required>
+            <Field label="Correo electrónico" error={errors.email} required>
               {(control) => (
                 <Input
                   {...control}
@@ -123,7 +123,7 @@ export function AssistedSignupsPage() {
 
         <Card title="Invitaciones recientes">
           {signups.length === 0 ? (
-            <EmptyState message="Todavía no hay altas asistidas" />
+            <EmptyState title="Aún no hay altas asistidas" message="Cuando envíes una invitación, aparecerá aquí." />
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {signups.map((signup) => {

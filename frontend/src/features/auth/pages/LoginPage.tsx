@@ -39,7 +39,7 @@ export function LoginPage() {
       <AuthCard labelledBy="login-titulo" className="max-w-[580px]">
         <div className="flex flex-col gap-1">
           <h1 id="login-titulo" className="text-3xl font-bold text-ink">
-            Iniciar sesión
+            Ingresar
           </h1>
           <p className="text-muted">Ingresa con tu correo verificado.</p>
         </div>

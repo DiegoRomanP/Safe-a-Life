@@ -17,7 +17,7 @@ export function NeedsPage() {
         actions={<LinkButton to="/hospital/necesidades/nueva">Crear necesidad</LinkButton>}
       />
       {needs.length === 0 ? (
-        <EmptyState message="Todavía no hay necesidades" detail="Crea una necesidad para empezar." />
+        <EmptyState title="Aún no tienes necesidades" message="Todavía no hay necesidades" detail="Crea una necesidad para empezar." />
       ) : (
         <NeedsTable needs={needs} caption="Necesidades del hospital" />
       )}

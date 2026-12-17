@@ -19,6 +19,10 @@ import { TableScroll } from '../../../components/ui/TableScroll.js';
 
 // HOS-05 Lotes de invitación. Datos de listOwnInvitationBatches; solicitar un lote usa requestInvitationBatch. El servidor elige a
 // los donantes (grupo compatible, disponibles, dentro del radio y con cupo): esta pantalla nunca los ve ni los elige.
+function plural(n: number, singular: string, pluralForm: string): string {
+  return n === 1 ? singular : pluralForm;
+}
+
 export function NeedBatchesPage() {
   const { needId = '' } = useParams();
   const { needs } = useHospital();
@@ -56,13 +60,13 @@ export function NeedBatchesPage() {
         {/* Un lote vacío no es un éxito: se avisa sin la marca de «Acción completada». */}
         {result && result.createdInvitationCount === 0 && (
           <Alert tone="warning" title="No había donantes compatibles disponibles">
-            No se envió ningún correo. Prueba más tarde o amplía el radio en otra necesidad.
+            No se envió ningún correo. Crea una necesidad nueva con un radio mayor o prueba más tarde.
           </Alert>
         )}
         {result && result.createdInvitationCount > 0 && (
           <SuccessNotice
-            message={`Lote creado: ${result.createdInvitationCount} ${result.createdInvitationCount === 1 ? 'invitación' : 'invitaciones'}`}
-            detail={`${result.queuedEmailCount} correos en cola de envío.`}
+            message={`Lote creado: ${result.createdInvitationCount} ${plural(result.createdInvitationCount, 'invitación', 'invitaciones')}`}
+            detail={`${result.queuedEmailCount} ${plural(result.queuedEmailCount, 'correo', 'correos')} en cola de envío.`}
           />
         )}
       </div>
@@ -79,7 +83,7 @@ export function NeedBatchesPage() {
 }
 
 function BatchList({ batches }: { batches: InvitationBatch[] }) {
-  if (batches.length === 0) return <EmptyState message="Todavía no hay lotes" detail="Solicita un lote para invitar a donantes compatibles." />;
+  if (batches.length === 0) return <EmptyState title="Aún no hay lotes de invitación" message="Todavía no hay lotes" detail="Solicita un lote para invitar a donantes compatibles." />;
   return (
     <TableScroll label="Lotes de invitación">
       <table className="w-full min-w-[640px] text-left">

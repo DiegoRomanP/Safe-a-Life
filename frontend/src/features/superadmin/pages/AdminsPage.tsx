@@ -129,14 +129,14 @@ export function AdminsPage() {
       )}
 
       {memberships.length === 0 ? (
-        <EmptyState message="Todavía no hay administradores" />
+        <EmptyState title="Aún no hay administradores" message="Invita a un administrador para empezar." />
       ) : (
         <TableScroll label="Membresías de administradores de hospital">
           <table className="w-full min-w-[720px] text-left">
             <caption className="sr-only">Membresías de administradores de hospital</caption>
             <thead>
               <tr className="border-b border-line text-sm text-muted">
-                <th scope="col" className="px-4 py-4 font-semibold">Correo (pista)</th>
+                <th scope="col" className="px-4 py-4 font-semibold">Correo (referencia parcial)</th>
                 <th scope="col" className="px-4 py-4 font-semibold">Hospital</th>
                 <th scope="col" className="px-4 py-4 font-semibold">Estado</th>
                 <th scope="col" className="px-4 py-4 font-semibold"><span className="sr-only">Acciones</span></th>
@@ -176,7 +176,7 @@ export function AdminsPage() {
       <Card title="Invitar administrador">
         <form noValidate onSubmit={handleInvite} className="flex flex-col gap-6">
           <div className="grid gap-6 md:grid-cols-2">
-            <Field label="Correo" error={inviteErrors.email} required>
+            <Field label="Correo electrónico" error={inviteErrors.email} required>
               {(control) => (
                 <Input
                   {...control}

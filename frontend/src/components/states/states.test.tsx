@@ -27,12 +27,13 @@ describe('EmptyState', () => {
   it('muestra mensaje, detalle y acción sin interrumpir', () => {
     const view = render(
       <EmptyState
+        title="Aún no hay invitaciones"
         message="No hay invitaciones activas"
         detail="Cuando un hospital envíe una, aparecerá aquí."
         action={<Button variant="secondary">Volver</Button>}
       />,
     );
-    expect(view.textContent).toContain('Sin resultados');
+    expect(view.textContent).toContain('Aún no hay invitaciones');
     expect(view.textContent).toContain('Cuando un hospital envíe una, aparecerá aquí.');
     expect(view.querySelector('button')?.textContent).toBe('Volver');
     expect(view.querySelector('[role]')).toBeNull();
@@ -65,7 +66,7 @@ describe('ConflictNotice', () => {
 
 describe('StatePanel', () => {
   it('oculta el ícono y la franja decorativa a lectores de pantalla', () => {
-    const view = render(<EmptyState message="Sin datos" />);
+    const view = render(<EmptyState title="Sin datos" message="Sin datos" />);
     expect(view.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
   });
 });

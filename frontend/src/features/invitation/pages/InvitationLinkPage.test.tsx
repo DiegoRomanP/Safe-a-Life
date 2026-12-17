@@ -44,6 +44,7 @@ describe('LINK-01 desde el correo', () => {
     expect(view.querySelector('h1')?.textContent).toBe('¿Deseas registrar tu intención de asistir?');
     expect(view.textContent).toContain('Enlace seguro · un solo uso');
     expect(view.textContent).toContain('24 sep 2026, 18:00 · Lima, UTC−5');
+    expect(view.textContent).toContain('Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.');
     expect(view.innerHTML).not.toContain(TOKEN);
     expect([...view.querySelectorAll('main section button')].map((b) => b.textContent)).toEqual(['Confirmar intención de asistir']);
   });
@@ -78,7 +79,7 @@ describe('LINK-01 desde el correo', () => {
     );
     expect(view.querySelector('h1')?.textContent).toBe('¿Confirmas que no podrás asistir?');
     expect(view.querySelector('button')?.textContent).toBe('Confirmar que no podré asistir');
-    expect(view.textContent).not.toContain('intención de asistir');
+    expect(view.textContent).toContain('Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.');
   });
 
   it('un enlace desconocido (404) se muestra como no disponible', async () => {

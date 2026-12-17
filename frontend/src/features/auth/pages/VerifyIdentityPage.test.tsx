@@ -36,7 +36,7 @@ describe('AUTH-05 MFA', () => {
   it('sin sesión vuelve a /ingresar', async () => {
     const view = renderRoute('/verificar-identidad', null);
     await settle();
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
   });
 
   it('una sesión que ya es aal 2 entra directo a su área', async () => {
@@ -125,7 +125,7 @@ describe('AUTH-05 MFA', () => {
     await act(async () => { answer(); });
     await settle();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).not.toContain('El código es incorrecto');
     expect(getAuthSession()).toBeNull();
     await logout(); // expireSession deja el estado «expired» a nivel de módulo: se restablece para los demás tests
@@ -137,7 +137,7 @@ describe('AUTH-05 MFA', () => {
     submitCode(view, '123456');
     await settle();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).not.toContain('El código es incorrecto');
     expect(getAuthSession()).toBeNull();
   });

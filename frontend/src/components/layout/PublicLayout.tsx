@@ -22,7 +22,7 @@ export function PublicLayout() {
             <LinkButton to="/ingresar" variant="secondary">
               Ingresar
             </LinkButton>
-            <LinkButton to="/registro">Registrarme</LinkButton>
+            <LinkButton to="/registro">Crear cuenta</LinkButton>
           </nav>
         </div>
       </header>

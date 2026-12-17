@@ -23,12 +23,18 @@ const createdMessage = {
   borrador: 'Borrador guardado',
 } as const;
 
+function plural(n: number, singular: string, pluralForm: string): string {
+  return n === 1 ? singular : pluralForm;
+}
+
 // Qué pasó con el primer lote al publicar: nunca se promete un envío que el servidor no hizo.
 function invitationDetail(invitation: BatchRequestResult | null | undefined): string {
   if (invitation === undefined) return '';
   if (invitation === null) return ' No se pudo solicitar el lote de invitaciones: pídelo desde «Lotes de invitación».';
   if (invitation.createdInvitationCount === 0) return ' No había donantes compatibles disponibles: no se envió ningún correo.';
-  return ` ${invitation.createdInvitationCount} ${invitation.createdInvitationCount === 1 ? 'invitación' : 'invitaciones'} creadas y ${invitation.queuedEmailCount} correos en cola de envío.`;
+  const invitations = plural(invitation.createdInvitationCount, 'invitación creada', 'invitaciones creadas');
+  const emails = plural(invitation.queuedEmailCount, 'correo', 'correos');
+  return ` ${invitation.createdInvitationCount} ${invitations} y ${invitation.queuedEmailCount} ${emails} en cola de envío.`;
 }
 
 // HOS-03 Detalle de necesidad (Penpot «+»). Datos de getOwnHospitalNeed y de

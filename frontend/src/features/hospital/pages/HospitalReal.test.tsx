@@ -76,6 +76,15 @@ describe('Hospital contra el backend', () => {
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('2 invitaciones creadas y 2 correos en cola de envío.');
   });
 
+  it('un solo envío usa singular en la necesidad y en el correo en cola', async () => {
+    const view = renderRoute('/hospital/necesidades/nueva');
+    await settle();
+    fillNeed(view);
+    api().nextBatchSize = 1;
+    await press(button(view, 'Publicar e invitar'));
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('1 invitación creada y 1 correo en cola de envío.');
+  });
+
   it('si el lote falla, la necesidad queda activa, no se anuncia ningún envío y se explica cómo pedirlo', async () => {
     const view = renderRoute('/hospital/necesidades/nueva');
     await settle();
