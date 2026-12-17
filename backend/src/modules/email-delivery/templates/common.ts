@@ -7,8 +7,8 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ESCAPES[character]);
 }
 
-/** SAF-01: la matriz de compatibilidad es académica. */
-export const ACADEMIC_DISCLAIMER = 'Este es un prototipo académico. La compatibilidad que usa es una matriz de referencia académica y no sustituye la evaluación de un profesional de salud.';
+/** SAF-01: compatibilidad referencial, sin sustituir evaluación médica. */
+export const ACADEMIC_DISCLAIMER = 'La compatibilidad utilizada es referencial y no sustituye la evaluación de un profesional de salud.';
 
 /** SAF-02: confirmar solo expresa intención. */
 export const INTENT_NOTICE = 'Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.';
