@@ -66,6 +66,7 @@ describe('Estados de carga del área del donante', () => {
     expect(view.textContent).toContain('Por seguridad no mostramos más información.');
     expect(view.textContent).not.toContain('Hospital Nacional Central');
     expect(view.textContent).not.toContain('Sede San Borja');
+    expect(view.textContent).not.toContain('Av. Ejemplo 120');
   });
 
   it('un conflicto al responder avisa que no se guardó y no cambia la respuesta', async () => {

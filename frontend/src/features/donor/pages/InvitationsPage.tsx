@@ -70,6 +70,7 @@ function InvitationList({ invitations }: { invitations: DonorInvitation[] }) {
                     <div>
                       <h2 className="text-lg font-semibold text-ink">{item.hospitalName}</h2>
                       <p className="text-sm text-muted">{item.publicSiteName}</p>
+                      <p className="break-words text-sm text-muted">{item.publicAddress}</p>
                     </div>
                     <Badge tone={urgency.tone} className="self-start">
                       {`${urgency.label} · informativa`}

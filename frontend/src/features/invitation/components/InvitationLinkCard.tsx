@@ -11,6 +11,7 @@ import { AuthCard } from '../../auth/components/AuthShell.js';
 export type InvitationActionPreview = {
   hospitalName: string;
   publicSiteName: string;
+  publicAddress: string;
   intendedAction: 'confirmar' | 'rechazar';
   expiresAt: string;
 };
@@ -107,6 +108,8 @@ export function InvitationLinkCard({ preview, onConfirm, onUnavailable }: Invita
       </div>
       <hr className="border-line" />
       <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-[120px_minmax(0,1fr)]">
+        <dt className="text-sm font-semibold text-muted">Dirección</dt>
+        <dd className="break-words text-ink">{preview.publicAddress}</dd>
         <dt className="text-sm font-semibold text-muted">Plazo</dt>
         <dd className="text-ink">{formatDateTime(preview.expiresAt)}</dd>
       </dl>
