@@ -42,14 +42,46 @@ describe('payload cifrado del correo', () => {
     const invitation = { token: TOKEN, rejectToken: `${TOKEN}rechazo` };
     const context = { display: { hospitalName: 'Hospital Demo', sitePublicName: 'Sede Central' }, notAfter: '2026-10-14T12:00:00.000Z' };
 
-    it('arma dos enlaces y toma hospital, sede y plazo del contexto del reclamo', () => {
+    it('arma dos enlaces y toma hospital, sede y plazo en hora de Lima desde el contexto del reclamo', () => {
       const email = renderEmail('invitacion', invitation, 'https://app.example.test', context);
 
-      expect(email.text).toContain(`/invitaciones#${TOKEN}\n`);
-      expect(email.text).toContain(`/invitaciones#${TOKEN}rechazo`);
+      expect(email.text).toContain(`Sí, quiero asistir: https://app.example.test/invitaciones#${TOKEN}`);
+      expect(email.text).toContain(`No podré asistir: https://app.example.test/invitaciones#${TOKEN}rechazo`);
+      expect(email.html).toContain(`href="https://app.example.test/invitaciones#${TOKEN}"`);
+      expect(email.html).toContain('>Sí, quiero asistir</a>');
+      expect(email.html).toContain(`href="https://app.example.test/invitaciones#${TOKEN}rechazo"`);
+      expect(email.html).toContain('>No podré asistir</a>');
       expect(email.text).toContain('Hospital Demo');
       expect(email.text).toContain('Sede Central');
-      expect(email.text).toContain('14 de octubre de 2026');
+      expect(email.text).toContain('14 oct 2026, 07:00 · Lima, UTC−5');
+    });
+
+    it.each([
+      ['2026-09-24T23:00:00.000Z', '24 sep 2026, 18:00 · Lima, UTC−5'],
+      ['2026-12-18T00:16:00.000Z', '17 dic 2026, 19:16 · Lima, UTC−5'],
+      ['2026-10-14T05:00:00.000Z', '14 oct 2026, 00:00 · Lima, UTC−5'],
+      ['2026-04-05T14:05:00.000Z', '5 abr 2026, 09:05 · Lima, UTC−5'],
+    ])('formatea el plazo %s en hora de Lima idéntica al frontend (%s)', (notAfter, expected) => {
+      const email = renderEmail('invitacion', invitation, 'https://app.example.test', { ...context, notAfter });
+
+      expect(email.text).toContain(expected);
+      expect(email.html).toContain(expected);
+    });
+
+    it('rechaza notAfter inválido cuando no hay deadline explícito', () => {
+      expect(() => renderEmail('invitacion', invitation, 'https://app.example.test', { ...context, notAfter: 'fecha-invalida' })).toThrow(RangeError);
+    });
+
+    it('respeta deadline explícito en el payload por encima de notAfter del contexto', () => {
+      const email = renderEmail(
+        'invitacion',
+        { ...invitation, deadline: '20 dic 2026, 10:00 · Lima, UTC−5' },
+        'https://app.example.test',
+        context,
+      );
+
+      expect(email.text).toContain('20 dic 2026, 10:00 · Lima, UTC−5');
+      expect(email.text).not.toContain('14 oct 2026');
     });
 
     it('exige el segundo token y el contexto, y lo prohíbe en los demás tipos', () => {

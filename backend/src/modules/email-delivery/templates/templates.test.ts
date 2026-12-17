@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EMAIL_KINDS, actionLink, renderTemplate, type EmailKind } from './index.js';
-import { ACADEMIC_DISCLAIMER, INTENT_NOTICE } from './common.js';
+import { ACADEMIC_DISCLAIMER, INTENT_NOTICE, compose } from './common.js';
 
 const TOKEN = 'tok_canario_abcdefghijklmnop0123456789';
 const LINK = `https://app.example.test/invitaciones#${TOKEN}`;
 
 const SAMPLES: { readonly [K in EmailKind]: Parameters<typeof renderTemplate<K>>[1] } = {
-  invitacion: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno', deadline: '14 de octubre de 2026, 12:00 UTC', link: LINK, rejectLink: `https://app.example.test/invitaciones#${TOKEN}rechazo` },
+  invitacion: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno', deadline: '14 oct 2026, 07:00 · Lima, UTC−5', link: LINK, rejectLink: `https://app.example.test/invitaciones#${TOKEN}rechazo` },
   verificacion_email: { link: LINK },
   alta_asistida: { hospitalName: 'Hospital Demo Uno', link: LINK },
   cambio_email: { link: LINK },
@@ -38,25 +38,76 @@ describe('plantillas de correo', () => {
     const email = renderTemplate('invitacion', SAMPLES.invitacion);
 
     expect(email.text).toContain(INTENT_NOTICE);
+    expect(email.html).toContain(INTENT_NOTICE);
+    expect(email.text).toContain('no es una cita médica ni garantiza una donación');
+    expect(email.text).toContain('personal de salud');
+    expect(email.text).toContain('evaluará tu aptitud');
+    expect(email.text).toContain('en la sede');
     expect(email.text).toContain('Hospital Demo Uno');
     expect(email.text).toContain('Sede Central Uno');
-    expect(email.text).toContain('14 de octubre de 2026');
+    expect(email.text).toContain('14 oct 2026, 07:00 · Lima, UTC−5');
   });
 
-  it('la invitación lleva un enlace por acción, ambos con el token en el fragmento', () => {
+  it('la invitación lleva botones accionables por opción con token en el fragmento', () => {
+    const rejectLink = `https://app.example.test/invitaciones#${TOKEN}rechazo`;
     const email = renderTemplate('invitacion', SAMPLES.invitacion);
 
-    expect(email.text).toContain(`/invitaciones#${TOKEN}\n`);
-    expect(email.text).toContain(`/invitaciones#${TOKEN}rechazo`);
-    expect(email.html.match(/<a href=/g)).toHaveLength(2);
+    expect(email.text).toContain(`Sí, quiero asistir: ${LINK}`);
+    expect(email.text).toContain(`No podré asistir: ${rejectLink}`);
+    expect(email.text).not.toContain('abre este otro enlace');
+    const anchors = email.html.match(/<a\b[^>]*href="[^"]*"[^>]*>[\s\S]*?<\/a>/g) ?? [];
+    expect(anchors).toHaveLength(2);
+    expect(anchors[0]).toContain(`href="${LINK}"`);
+    expect(anchors[0]).toContain('style="');
+    expect(anchors[0]).toContain('display:inline-block');
+    expect(anchors[0]).toContain('>Sí, quiero asistir</a>');
+    expect(anchors[1]).toContain(`href="${rejectLink}"`);
+    expect(anchors[1]).toContain('style="');
+    expect(anchors[1]).toContain('display:inline-block');
+    expect(anchors[1]).toContain('>No podré asistir</a>');
+    expect(email.html).not.toContain(`>${LINK}</a>`);
+    expect(email.html).not.toContain(`>${rejectLink}</a>`);
   });
 
-  it('escapa el HTML de los datos (nombres de hospital y sede) para evitar inyección', () => {
+  it('escapa el HTML de los datos (hospital, sede y etiquetas de enlaces/botones) para evitar inyección', () => {
     const email = renderTemplate('invitacion', { ...SAMPLES.invitacion, hospitalName: '<script>alert(1)</script>', sitePublicName: 'A & "B"' });
 
     expect(email.html).not.toContain('<script>');
     expect(email.html).toContain('&lt;script&gt;');
     expect(email.html).toContain('A &amp; &quot;B&quot;');
+
+    const composed = compose(
+      'Prueba',
+      ['Cuerpo'],
+      { url: 'https://app.example.test/x?a=1&b="2"', label: '<img src=x onerror=1> & "btn"', button: true },
+      [
+        { url: 'https://app.example.test/y#tok', label: '<b>extra</b>', button: true },
+        { url: 'https://app.example.test/z#tok', label: 'Enlace <normal>' },
+      ],
+    );
+
+    expect(composed.html).not.toContain('<img ');
+    expect(composed.html).not.toContain('<b>');
+    expect(composed.html).not.toContain('<normal>');
+    expect(composed.html).toContain('href="https://app.example.test/x?a=1&amp;b=&quot;2&quot;"');
+    expect(composed.html).toContain('>&lt;img src=x onerror=1&gt; &amp; &quot;btn&quot;</a>');
+    expect(composed.html).toContain('>&lt;b&gt;extra&lt;/b&gt;</a>');
+    expect(composed.html).toContain('<p><a href="https://app.example.test/z#tok">Enlace &lt;normal&gt;</a></p>');
+    expect(composed.text).toContain('<img src=x onerror=1> & "btn": https://app.example.test/x?a=1&b="2"');
+    expect(composed.text).toContain('<b>extra</b>: https://app.example.test/y#tok');
+    expect(composed.text).toContain('Enlace <normal>: https://app.example.test/z#tok');
+  });
+
+  it('compose mantiene la URL sin prefijo en texto cuando es string o cuando label coincide con url', () => {
+    const asString = compose('Asunto', ['Hola'], LINK, ['https://app.example.test/extra#1']);
+    const sameLabel = compose('Asunto', ['Hola'], { url: LINK, label: LINK, button: true }, [{ url: 'https://app.example.test/extra#1', label: 'https://app.example.test/extra#1' }]);
+
+    expect(asString.text).toContain(`\n\n${LINK}\n\nhttps://app.example.test/extra#1\n\n`);
+    expect(asString.html).toContain(`<p><a href="${LINK}">${LINK}</a></p>`);
+    expect(asString.html).toContain('<p><a href="https://app.example.test/extra#1">https://app.example.test/extra#1</a></p>');
+    expect(sameLabel.text).toContain(`\n\n${LINK}\n\nhttps://app.example.test/extra#1\n\n`);
+    expect(sameLabel.text).not.toContain(`${LINK}: ${LINK}`);
+    expect(sameLabel.html).toContain('style="');
   });
 
   it('las salidas están congeladas y no dependen del reloj (misma entrada, misma salida)', () => {

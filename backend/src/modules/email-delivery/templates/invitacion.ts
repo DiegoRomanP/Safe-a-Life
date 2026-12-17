@@ -4,11 +4,16 @@ export type InvitacionData = Readonly<{ hospitalName: string; sitePublicName: st
 
 /** Convocatoria general con un enlace por acción (confirmar y rechazar): sin grupo sanguíneo, ubicación, distancia ni datos de paciente. */
 export function invitacion({ hospitalName, sitePublicName, deadline, link, rejectLink }: InvitacionData): RenderedEmail {
-  return compose('Convocatoria de donación de sangre', [
-    `${hospitalName} necesita donantes de sangre y te invita a participar en ${sitePublicName}.`,
-    `La convocatoria está abierta hasta ${deadline}.`,
-    INTENT_NOTICE,
-    'El hospital verificará tu identidad y tu elegibilidad antes de cualquier donación.',
-    'Si tienes la intención de asistir, abre este enlace para confirmarlo:',
-  ], link, [{ label: 'Si no podrás asistir, abre este otro enlace para indicarlo:', url: rejectLink }]);
+  return compose(
+    'Convocatoria de donación de sangre',
+    [
+      `${hospitalName} necesita donantes de sangre y te invita a participar en ${sitePublicName}.`,
+      `La convocatoria está abierta hasta ${deadline}.`,
+      INTENT_NOTICE,
+      'Una invitación no garantiza que puedas donar: en la sede, el personal de salud verificará tu identidad, tu grupo y evaluará tu aptitud antes de cualquier donación.',
+      'Elige una opción para responder:',
+    ],
+    { url: link, label: 'Sí, quiero asistir', button: true },
+    [{ url: rejectLink, label: 'No podré asistir', button: true }],
+  );
 }

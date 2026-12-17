@@ -164,6 +164,35 @@ describe('procesamiento del outbox', () => {
     expect(sent?.subject).not.toContain(TOKEN);
   });
 
+  it('para una invitación envía botones accionables y plazo de notAfter en hora de Lima', async () => {
+    let sent: { subject: string; text: string; html: string } | undefined;
+    const sender = new FakeEmailSender();
+    const original = sender.send.bind(sender);
+    sender.send = async (m) => { sent = m; return original(m); };
+    const { processor } = harness([
+      message({
+        kind: 'invitacion',
+        recipient: 'donante@example.test',
+        notAfter: '2026-12-18T00:16:00.000Z',
+        display: { hospitalName: 'Hospital Demo Uno', sitePublicName: 'Sede Central Uno' },
+        payload: { token: TOKEN, rejectToken: `${TOKEN}rechazo` },
+      }),
+    ], { sender });
+
+    await processor.runOnce();
+
+    expect(sent?.subject).toBe('Convocatoria de donación de sangre');
+    expect(sent?.subject).not.toContain(TOKEN);
+    expect(sent?.text).toContain(`Sí, quiero asistir: https://app.example.test/invitaciones#${TOKEN}`);
+    expect(sent?.text).toContain(`No podré asistir: https://app.example.test/invitaciones#${TOKEN}rechazo`);
+    expect(sent?.text).toContain('17 dic 2026, 19:16 · Lima, UTC−5');
+    expect(sent?.html).toContain(`href="https://app.example.test/invitaciones#${TOKEN}"`);
+    expect(sent?.html).toContain('>Sí, quiero asistir</a>');
+    expect(sent?.html).toContain(`href="https://app.example.test/invitaciones#${TOKEN}rechazo"`);
+    expect(sent?.html).toContain('>No podré asistir</a>');
+    expect(sent?.html).toContain('17 dic 2026, 19:16 · Lima, UTC−5');
+  });
+
   it('nunca envía pasado not_after, aunque el reclamo fuera válido: no llama al proveedor ni registra el intento', async () => {
     const late = message({ notAfter: new Date(NOW - 1).toISOString() });
     const edge = message({ outboxId: '60000000-0000-4000-8000-000000000002', notAfter: new Date(NOW).toISOString() });

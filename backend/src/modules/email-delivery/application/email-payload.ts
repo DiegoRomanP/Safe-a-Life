@@ -1,5 +1,6 @@
 import { openPayload, sealPayload, SealedPayloadError, type OutboxKeyring } from '../../../shared/crypto/outbox-cipher.js';
 import { actionLink, renderTemplate, type ActionRoute, type EmailKind, type RenderedEmail } from '../templates/index.js';
+import { formatDeadline } from './format-date.js';
 
 /**
  * Contenido cifrado de un correo del outbox. El token y, salvo en las invitaciones (cuyo destinatario sale de
@@ -54,10 +55,6 @@ export function openEmailPayload(keyring: OutboxKeyring, outboxId: string, seale
 
 /** Datos de presentación que el reclamo trae de la base al enviar (solo `invitacion`): siempre vigentes, nunca sellados. */
 export type EmailContext = Readonly<{ display?: Readonly<{ hospitalName: string; sitePublicName: string }>; notAfter?: string }>;
-
-// El plazo de la convocatoria es el `not_after` del correo, en UTC y en español.
-const formatDeadline = (iso: string): string =>
-  `${new Intl.DateTimeFormat('es', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))} UTC`;
 
 /** Arma el correo de un tipo a partir de su payload; lanza `SealedPayloadError` si falta algún dato requerido. */
 export function renderEmail(kind: EmailKind, payload: EmailPayload, appPublicUrl: string, context: EmailContext = {}): RenderedEmail {
