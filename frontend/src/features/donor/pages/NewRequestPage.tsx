@@ -216,7 +216,7 @@ export function NewRequestPage() {
         </form>
       </Card>
       <Alert tone="info" title="Solo sobre tu propia cuenta">
-        No ingreses datos reales en este prototipo. El seguimiento se muestra en «Mis solicitudes».
+        Las solicitudes aplican únicamente sobre tu cuenta. El seguimiento se muestra en «Mis solicitudes».
       </Alert>
     </>
   );

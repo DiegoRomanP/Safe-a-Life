@@ -1,5 +1,4 @@
 import { Outlet } from 'react-router-dom';
-import { Badge } from '../ui/Badge.js';
 import { Brand } from './Brand.js';
 import { useSignOut } from './useSignOut.js';
 
@@ -12,7 +11,6 @@ export function FocusLayout() {
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-7">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Brand />
-          <Badge tone="brand">Prototipo académico</Badge>
         </div>
         <button
           type="button"

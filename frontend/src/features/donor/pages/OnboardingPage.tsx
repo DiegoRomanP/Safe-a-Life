@@ -90,7 +90,7 @@ export function OnboardingPage() {
       <Card title="Completa tu perfil">
           <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
             <div className="grid gap-6 md:grid-cols-2">
-              <Field label="Nombre" hint="Usa un nombre de demostración." error={errors.name} required>
+              <Field label="Nombre" hint="El hospital verificará tu identidad al atenderte." error={errors.name} required>
                 {(control) => (
                   <Input
                     {...control}

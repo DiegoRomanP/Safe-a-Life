@@ -24,14 +24,14 @@ export function InvitationsPage() {
       {onboarded && (
         <SuccessNotice
           message="Perfil completo"
-          detail="Hospitales autorizados podrán considerarte en una preselección académica."
+          detail="Hospitales autorizados podrán contactarte cuando haya una necesidad compatible cercana."
         />
       )}
       <PageHeader
         title="Mis invitaciones"
         description="Consulta solicitudes de hospitales autorizados y administra tu respuesta."
       />
-      <Alert tone="info" title="Preselección académica">
+      <Alert tone="info" title="Sobre la preselección">
         Tu grupo declarado se usa solo para preselección. El hospital debe verificar identidad, grupo y
         elegibilidad mediante sus procesos.
       </Alert>

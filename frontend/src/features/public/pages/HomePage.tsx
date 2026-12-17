@@ -61,8 +61,8 @@ export function HomePage() {
         </section>
       </div>
 
-      <Alert tone="info" title="Prototipo académico">
-        Trabaja únicamente con datos sintéticos y no determina elegibilidad médica.
+      <Alert tone="info" title="Aviso médico">
+        La preselección facilita el contacto con posibles donantes; no determina elegibilidad médica ni sustituye la evaluación del personal de salud.
       </Alert>
 
       <section aria-label="Compromisos" className="rounded-xl bg-canvas p-6">

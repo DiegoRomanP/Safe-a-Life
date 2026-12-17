@@ -57,7 +57,7 @@ export function VerifyEmailPage() {
   return (
     <AuthShell
       asideTitle="Crea tu cuenta de donante"
-      asideDetail="Completa tu perfil con datos sintéticos para participar en la demostración."
+      asideDetail="Completa tu perfil para recibir avisos cuando coincida tu grupo y zona."
       asideContent={<StepList label="Pasos del registro" steps={registrationSteps} current={2} />}
       asideFooter={
         <Alert tone="info" title="Privacidad del enlace">

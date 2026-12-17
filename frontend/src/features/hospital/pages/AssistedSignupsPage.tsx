@@ -148,8 +148,8 @@ export function AssistedSignupsPage() {
               })}
             </ul>
           )}
-          <Alert tone="info" title="Uso académico" className="mt-4">
-            Usa solo correos de prueba: este prototipo no es para datos reales.
+          <Alert tone="info" title="Privacidad y vigencia" className="mt-4">
+            Verifica los datos de la persona antes de generar el alta. El enlace es de un solo uso y vence en 24 horas.
           </Alert>
         </Card>
       </div>

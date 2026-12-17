@@ -39,9 +39,11 @@ describe('PUB-01 Inicio público', () => {
     expect(view.textContent).not.toContain('Reclamar alta asistida');
   });
 
-  it('aclara que es un prototipo académico sin promesas clínicas', () => {
+  it('aclara que no determina elegibilidad médica sin menciones de prototipo ni datos sintéticos', () => {
     const text = renderRoute('/').textContent ?? '';
-    expect(text).toContain('Trabaja únicamente con datos sintéticos y no determina elegibilidad médica.');
+    expect(text).toContain('no determina elegibilidad médica');
+    expect(text).not.toContain('Prototipo académico');
+    expect(text).not.toContain('datos sintéticos');
     expect(text).toContain('Confirmar significa intención de asistir.');
   });
 });

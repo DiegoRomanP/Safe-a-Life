@@ -47,7 +47,7 @@ export function ProfilePage() {
     <>
       <PageHeader
         title="Mi perfil"
-        description="Administra tu disponibilidad y ubicación sintética aproximada."
+        description="Administra tu disponibilidad y ubicación aproximada."
       />
       <Alert tone="info" title="Tus datos están protegidos">
         Nombre, correo y grupo declarado requieren una solicitud de corrección.
@@ -129,7 +129,7 @@ function ProfileForm({ profile, save, onReload }: ProfileFormProps) {
             </div>
 
             <fieldset className="flex flex-col gap-3">
-              <legend className="text-sm font-semibold text-ink">Ubicación sintética</legend>
+              <legend className="text-sm font-semibold text-ink">Ubicación aproximada</legend>
               <p className="text-sm text-muted">Marca una zona cercana, no tu domicilio exacto.</p>
               <AddressSearch hasLocation onSelect={chooseLocation} />
               <LocationMap ref={mapRef} latitude={latitude} longitude={longitude} onChange={chooseLocation} error={locationError} />

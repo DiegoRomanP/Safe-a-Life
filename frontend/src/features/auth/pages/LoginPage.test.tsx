@@ -61,10 +61,11 @@ function submit(view: Element): HTMLButtonElement {
 }
 
 describe('AUTH-01 Inicio de sesión', () => {
-  it('tiene un solo h1 y el aviso de uso académico', () => {
+  it('tiene un solo h1 y el aviso de acceso protegido sin menciones de prototipo', () => {
     const view = renderRoute('/ingresar');
     expect([...view.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Ingresar']);
-    expect(view.textContent).toContain('No ingreses datos reales en este prototipo.');
+    expect(view.textContent).toContain('Acceso protegido');
+    expect(view.textContent).not.toContain('prototipo');
   });
 
   it.each(['donante', 'admin_hospitalario', 'superadmin'] as const)(
