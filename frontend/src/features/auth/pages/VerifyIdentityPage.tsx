@@ -9,11 +9,11 @@ import { Field } from '../../../components/ui/Field.js';
 import { Input } from '../../../components/ui/Input.js';
 import { LinkButton } from '../../../components/ui/LinkButton.js';
 import { ApiError } from '../../../lib/demoApi.js';
+import { normalizeTotpCode, totpInputHandlers } from '../../../lib/totpCode.js';
 import { destinationFor } from '../session/destination.js';
 import { enrollMfa, getAuthSession, SESSION_LOST, verifyMfa } from '../session/session.js';
 
-// El contrato acepta de 6 a 8 dígitos (verifyMfaChallenge).
-const CODE_SHAPE = /^[0-9]{6,8}$/;
+const CODE_SHAPE = /^[0-9]{6}$/;
 
 type Notice = Readonly<{ tone: 'danger' | 'warning'; title: string; text: string }>;
 
@@ -69,7 +69,7 @@ export function VerifyIdentityPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !challengeId) return;
-    const clean = code.replace(/\s/g, '');
+    const clean = normalizeTotpCode(code);
     const found = CODE_SHAPE.test(clean) ? undefined : 'Ingresa el código de 6 dígitos de tu aplicación.';
     flushSync(() => setError(found));
     if (found) return codeRef.current?.focus();
@@ -151,9 +151,9 @@ export function VerifyIdentityPage() {
                     ref={codeRef}
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={8}
+                    maxLength={6}
                     value={code}
-                    onChange={(event) => setCode(event.target.value)}
+                    {...totpInputHandlers(setCode)}
                     className="tracking-[0.3em]"
                   />
                 )}
