@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { InlineConfirm, useInlineConfirm } from '../../../components/actions/InlineConfirm.js';
 import { PageHeader } from '../../../components/layout/PageHeader.js';
 import { EmptyState } from '../../../components/states/EmptyState.js';
 import { QueryView } from '../../../components/states/QueryView.js';
@@ -40,8 +41,23 @@ export function NeedBatchesPage() {
     if (saved.ok) {
       setResult(saved.value);
       setVersion((current) => current + 1);
+      return true;
     }
+    return false;
   }
+
+  const {
+    open: confirmingBatch,
+    pending: confirmPending,
+    confirmRef,
+    cancelRef,
+    start: startConfirm,
+    dismiss: dismissConfirm,
+    confirm: confirmBatch,
+  } = useInlineConfirm({
+    onConfirm: request,
+    returnFocusOnSuccess: true,
+  });
 
   return (
     <>
@@ -51,8 +67,32 @@ export function NeedBatchesPage() {
       <PageHeader
         title="Lotes de invitación"
         description={need ? `Invitaciones enviadas para ${needCode(need.needId)}.` : 'Invitaciones enviadas a donantes.'}
-        actions={<Button aria-disabled={save.pending || !canRequest} onClick={() => { if (canRequest && !save.pending) void request(); }}>Solicitar lote</Button>}
+        actions={
+          !confirmingBatch && (
+            <Button
+              ref={cancelRef}
+              aria-disabled={save.pending || !canRequest}
+              onClick={() => {
+                if (canRequest && !save.pending) startConfirm();
+              }}
+            >
+              Solicitar lote
+            </Button>
+          )
+        }
       />
+      {canRequest && confirmingBatch && (
+        <InlineConfirm
+          title="¿Solicitar lote de invitaciones?"
+          description="Se enviarán correos de invitación a los candidatos compatibles disponibles dentro del radio de la sede."
+          confirmLabel="Sí, solicitar lote"
+          confirmVariant="primary"
+          pending={confirmPending || save.pending}
+          confirmRef={confirmRef}
+          onConfirm={confirmBatch}
+          onCancel={dismissConfirm}
+        />
+      )}
       {!canRequest && need && (
         <Alert tone="info" title="Lotes no disponibles">Solo una necesidad activa admite nuevos lotes.</Alert>
       )}
