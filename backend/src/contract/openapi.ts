@@ -399,8 +399,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambia la respuesta propia mientras la necesidad no sea terminal
-         * @description Solo cambia la respuesta del donante autenticado. Conserva historial y no crea un nuevo lote; el hospital pierde los campos identificables cuando el estado vigente pasa a rechazada.
+         * Registra o cambia la respuesta propia mientras la invitación esté activa
+         * @description Permite al donante autenticado responder por primera vez o cambiar su respuesta mientras la invitación siga activa y la necesidad no sea terminal. Conserva historial y no crea un nuevo lote; el hospital pierde los campos identificables cuando el estado vigente pasa a rechazada.
          */
         patch: operations["changeOwnInvitationResponse"];
         trace?: never;
