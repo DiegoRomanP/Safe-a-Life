@@ -2857,9 +2857,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sesión revocada y cookie expirada. */
+            /** @description Sesión revocada y cookie expirada. Pide al navegador borrar su caché HTTP (ADR-010). */
             204: {
                 headers: {
+                    /** @description Borra la caché HTTP del navegador al cerrar sesión. */
+                    "Clear-Site-Data"?: "\"cache\"";
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3878,11 +3880,28 @@ export interface operations {
             /** @description Página minimizada de sedes propias activas y aprobadas; la ausencia de sedes devuelve una página vacía, no un error. */
             200: {
                 headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    /** @description La copia guardada pertenece a la sesión que la pidió. */
+                    Vary?: "Cookie";
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OwnHospitalSiteListEnvelope"];
                 };
+            };
+            /** @description El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag. */
+            304: {
+                headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
@@ -4587,11 +4606,28 @@ export interface operations {
             /** @description Página de hospitales. */
             200: {
                 headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    /** @description La copia guardada pertenece a la sesión que la pidió. */
+                    Vary?: "Cookie";
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HospitalListEnvelope"];
                 };
+            };
+            /** @description El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag. */
+            304: {
+                headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
@@ -4657,11 +4693,28 @@ export interface operations {
             /** @description Hospital. */
             200: {
                 headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    /** @description La copia guardada pertenece a la sesión que la pidió. */
+                    Vary?: "Cookie";
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HospitalEnvelope"];
                 };
+            };
+            /** @description El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag. */
+            304: {
+                headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
@@ -4729,11 +4782,28 @@ export interface operations {
             /** @description Sedes del hospital. */
             200: {
                 headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    /** @description La copia guardada pertenece a la sesión que la pidió. */
+                    Vary?: "Cookie";
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SiteListEnvelope"];
                 };
+            };
+            /** @description El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag. */
+            304: {
+                headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
@@ -5218,11 +5288,28 @@ export interface operations {
             /** @description Configuración versionada. */
             200: {
                 headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    /** @description La copia guardada pertenece a la sesión que la pidió. */
+                    Vary?: "Cookie";
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigurationEnvelope"];
                 };
+            };
+            /** @description El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag. */
+            304: {
+                headers: {
+                    /** @description Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store. */
+                    "Cache-Control"?: "private, no-cache";
+                    /** @description Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

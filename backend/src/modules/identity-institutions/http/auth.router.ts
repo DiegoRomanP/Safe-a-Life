@@ -1,6 +1,7 @@
 import type { Express } from 'express';
 import { setSessionCookies, clearSessionCookies } from '../../../shared/auth/session-cookies.js';
 import { createCsrfToken } from '../../../shared/crypto/csrf.js';
+import { clearBrowserCache } from '../../../shared/http/cache-headers.js';
 import { clientIpSubject } from '../../../shared/http/client-ip.js';
 import { sendData, sendNoContent } from '../../../shared/http/respond.js';
 import { compileOperation } from '../../../shared/validation/contract-validator.js';
@@ -49,7 +50,7 @@ export function registerAuthRoutes(app: Express, { auth, secrets }: AuthRouterDe
 
   // Sin sesión vigente el logout responde 401 pero expira las cookies: así un usuario con cookies
   // obsoletas (HttpOnly, inaccesibles para el frontend) puede limpiar su estado.
-  app.delete('/api/v1/auth/sessions/current', (_req, res, next) => {
+  app.delete('/api/v1/auth/sessions/current', clearBrowserCache, (_req, res, next) => {
     if (!findPrincipal(res)) clearSessionCookies(res);
     next();
   }, ...guards.sessionWrite, async (req, res) => {

@@ -1,0 +1,23 @@
+meta {
+  name: Configuración sin cambios responde 304
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/v1/superadmin/configuration
+  body: none
+  auth: inherit
+}
+
+headers {
+  If-None-Match: {{configurationEtag}}
+}
+
+tests {
+  test("con el mismo ETag responde 304 sin cuerpo y mantiene la cabecera de caché", function () {
+    expect(res.getStatus()).to.equal(304);
+    expect(res.getHeader("etag")).to.equal(bru.getVar("configurationEtag"));
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+  });
+}

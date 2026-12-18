@@ -18,13 +18,13 @@ const json = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 3
 afterEach(() => vi.unstubAllGlobals());
 
 describe('apiRequest', () => {
-  it('GET same-origin, sin caché ni referrer, sin Idempotency-Key ni CSRF', async () => {
+  it('GET same-origin, revalidando la caché del navegador, sin referrer, sin Idempotency-Key ni CSRF', async () => {
     const calls = stubFetch(() => json({ data: { ok: true } }));
 
     expect(await apiRequest('GET', '/donors/me/profile')).toEqual({ data: { ok: true } });
 
     expect(calls[0]!.url).toBe('/api/v1/donors/me/profile');
-    expect(calls[0]!.init).toMatchObject({ method: 'GET', credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer' });
+    expect(calls[0]!.init).toMatchObject({ method: 'GET', credentials: 'same-origin', cache: 'no-cache', referrerPolicy: 'no-referrer' });
     const headers = new Headers(calls[0]!.init.headers);
     expect(headers.get('idempotency-key')).toBeNull();
     expect(headers.get('x-csrf-token')).toBeNull();

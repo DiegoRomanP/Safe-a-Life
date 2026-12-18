@@ -16,4 +16,10 @@ tests {
     expect(res.getBody().data.items.length).to.be.at.least(3);
     expect(JSON.stringify(res.getBody())).to.not.match(/donorName|declaredBloodType|@/);
   });
+
+  test("el catálogo es cacheable solo en el navegador del usuario (ADR-010)", function () {
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+    expect(res.getHeader("vary")).to.equal("Cookie");
+    expect(res.getHeader("etag")).to.match(/^W\/"[A-Za-z0-9_-]{27}"$/);
+  });
 }

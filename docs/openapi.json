@@ -188,7 +188,7 @@
         "security": [{ "sessionCookie": [], "csrfToken": [] }],
         "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
         "responses": {
-          "204": { "description": "Sesión revocada y cookie expirada." },
+          "204": { "description": "Sesión revocada y cookie expirada. Pide al navegador borrar su caché HTTP (ADR-010).", "headers": { "Clear-Site-Data": { "description": "Borra la caché HTTP del navegador al cerrar sesión.", "schema": { "type": "string", "const": "\"cache\"" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
@@ -990,7 +990,9 @@
         "security": [{ "sessionCookie": [] }],
         "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
         "responses": {
+          "304": { "description": "El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } } } },
           "200": {
+            "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } }, "Vary": { "description": "La copia guardada pertenece a la sesión que la pidió.", "schema": { "type": "string", "const": "Cookie" } } },
             "description": "Página minimizada de sedes propias activas y aprobadas; la ausencia de sedes devuelve una página vacía, no un error.",
             "content": {
               "application/json": {
@@ -1707,7 +1709,9 @@
         "summary": "Lista hospitales autorizados",
         "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
         "responses": {
+          "304": { "description": "El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } } } },
           "200": {
+            "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } }, "Vary": { "description": "La copia guardada pertenece a la sesión que la pidió.", "schema": { "type": "string", "const": "Cookie" } } },
             "description": "Página de hospitales.",
             "content": {
               "application/json": {
@@ -1775,7 +1779,8 @@
         "x-ratification": {"status":"ratified-for-implementation","date":"2026-10-12","scope":"Módulo identity-institutions F2a: sesión por cookie, MFA TOTP, step-up, instituciones, membresías, configuración, auditoría y tareas del superadmin. Ratifica solo esta operación; ADR-004 define cookie, CSRF y vida de sesión (getHospital)","references":["docs/plans/2026-10-12-especificacion-faltante-backend.md §6 F2a y Anexo A; decisión de la persona usuaria de aceptar los votos de §2.3 (2026-10-12)"]},
         "summary": "Consulta datos maestros del hospital",
         "responses": {
-          "200": { "description": "Hospital.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HospitalEnvelope" } } } },
+          "304": { "description": "El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } } } },
+          "200": { "description": "Hospital.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } }, "Vary": { "description": "La copia guardada pertenece a la sesión que la pidió.", "schema": { "type": "string", "const": "Cookie" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HospitalEnvelope" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1816,7 +1821,9 @@
         "x-ratification": {"status":"ratified-for-implementation","date":"2026-10-12","scope":"Módulo identity-institutions F2a: sesión por cookie, MFA TOTP, step-up, instituciones, membresías, configuración, auditoría y tareas del superadmin. Ratifica solo esta operación; ADR-004 define cookie, CSRF y vida de sesión (listHospitalSites)","references":["docs/plans/2026-10-12-especificacion-faltante-backend.md §6 F2a y Anexo A; decisión de la persona usuaria de aceptar los votos de §2.3 (2026-10-12)"]},
         "summary": "Lista sedes del hospital",
         "responses": {
+          "304": { "description": "El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } } } },
           "200": {
+            "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } }, "Vary": { "description": "La copia guardada pertenece a la sesión que la pidió.", "schema": { "type": "string", "const": "Cookie" } } },
             "description": "Sedes del hospital.",
             "content": {
               "application/json": {
@@ -2196,7 +2203,8 @@
         "x-ratification": {"status":"ratified-for-implementation","date":"2026-10-12","scope":"Módulo identity-institutions F2a: sesión por cookie, MFA TOTP, step-up, instituciones, membresías, configuración, auditoría y tareas del superadmin. Ratifica solo esta operación; ADR-004 define cookie, CSRF y vida de sesión (getSuperadminConfiguration)","references":["docs/plans/2026-10-12-especificacion-faltante-backend.md §6 F2a y Anexo A; decisión de la persona usuaria de aceptar los votos de §2.3 (2026-10-12)"]},
         "summary": "Consulta configuración permitida",
         "responses": {
-          "200": { "description": "Configuración versionada.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfigurationEnvelope" } } } },
+          "304": { "description": "El catálogo no cambió desde la versión que el navegador indicó en If-None-Match. Sin cuerpo; repite el ETag.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } } } },
+          "200": { "description": "Configuración versionada.", "headers": { "Cache-Control": { "description": "Catálogo sin PII: solo el navegador del usuario guarda la copia y la revalida siempre con el ETag (ADR-010). Los errores y el resto de la API usan no-store.", "schema": { "type": "string", "const": "private, no-cache" } }, "ETag": { "description": "Etiqueta débil del cuerpo. El navegador la reenvía en If-None-Match; si coincide, la respuesta es 304 sin cuerpo.", "schema": { "type": "string", "pattern": "^W/\"[A-Za-z0-9_-]{27}\"$" } }, "Vary": { "description": "La copia guardada pertenece a la sesión que la pidió.", "schema": { "type": "string", "const": "Cookie" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfigurationEnvelope" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
