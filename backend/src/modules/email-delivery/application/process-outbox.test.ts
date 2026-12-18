@@ -19,7 +19,7 @@ function message(overrides: Partial<ClaimedMessage> & { payload?: EmailPayload }
   };
 }
 
-function harness(messages: ClaimedMessage[], options: { allowlist?: ReadonlySet<string> | null; sender?: FakeEmailSender; applied?: boolean; failRecord?: boolean } = {}) {
+function harness(messages: ClaimedMessage[], options: { allowlist?: ReadonlySet<string> | null; sender?: FakeEmailSender; applied?: boolean; failRecord?: boolean; onOutcome?: (code: string) => void } = {}) {
   const recorded: AttemptRecord[] = [];
   const gateway: OutboxGateway = {
     claim: async () => messages,
@@ -35,6 +35,7 @@ function harness(messages: ClaimedMessage[], options: { allowlist?: ReadonlySet<
   const processor = createOutboxProcessor({
     gateway, sender, keyring: KEYRING, appPublicUrl: 'https://app.example.test',
     inboxAllowlist: options.allowlist === undefined ? null : options.allowlist, now: () => NOW, random: () => 0.5,
+    ...(options.onOutcome ? { onOutcome: options.onOutcome } : {}),
   });
   return { processor, recorded, sender };
 }
@@ -305,5 +306,29 @@ describe('procesamiento del outbox', () => {
     await processor.runOnce();
 
     expect(JSON.stringify(recorded)).not.toMatch(/donante@|tok_canario/);
+  });
+
+  it('emite códigos de diagnóstico seguros sin PII ni tokens ante fallos u omisiones', async () => {
+    const codes: string[] = [];
+    const sender = new FakeEmailSender((_call, m) => {
+      if (m.idempotencyKey === 'outbox-60000000-0000-4000-8000-000000000003') return { kind: 'permanente', httpStatus: 403 };
+      return { kind: 'transitorio' };
+    });
+    const { processor } = harness([
+      message({ outboxId: '60000000-0000-4000-8000-000000000001', payload: { recipient: 'bloqueado@example.test', token: TOKEN } }),
+      message({ outboxId: '60000000-0000-4000-8000-000000000002', sealedPayload: 'v1.k1.x.y.z' }),
+      message({ outboxId: '60000000-0000-4000-8000-000000000003', payload: { recipient: 'falla403@example.test', token: TOKEN } }),
+      message({ outboxId: '60000000-0000-4000-8000-000000000004', payload: { recipient: 'transitorio@example.test', token: TOKEN } }),
+      message({ outboxId: '60000000-0000-4000-8000-000000000005', notAfter: new Date(NOW - 1).toISOString(), payload: { recipient: 'falla403@example.test', token: TOKEN } }),
+    ], {
+      allowlist: new Set(['falla403@example.test', 'transitorio@example.test']),
+      sender,
+      onOutcome: (code) => codes.push(code),
+    });
+
+    await processor.runOnce();
+
+    expect(codes).toEqual(['ALLOWLIST_BLOCKED', 'PAYLOAD_INVALID', 'PROVIDER_HTTP_403', 'PROVIDER_TRANSIENT', 'EXPIRED']);
+    expect(JSON.stringify(codes)).not.toMatch(/@|tok_canario/);
   });
 });
