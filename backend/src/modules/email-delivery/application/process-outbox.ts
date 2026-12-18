@@ -16,11 +16,19 @@ export interface OutboxProcessorDependencies {
   readonly inboxAllowlist: ReadonlySet<string> | null;
   readonly now?: () => number;
   readonly random?: () => number;
+  readonly onOutcome?: (code: string) => void;
 }
 
 export type BatchSummary = Readonly<{ claimed: number; sent: number; failed: number; retried: number; skipped: number }>;
 
 const PERMANENT: Pick<SendResult, 'kind'> = { kind: 'permanente' };
+
+function providerOutcomeCode(result: SendResult): string {
+  if (result.httpStatus !== undefined) return `PROVIDER_HTTP_${result.httpStatus}`;
+  if (result.kind === 'transitorio') return 'PROVIDER_TRANSIENT';
+  if (result.kind === 'incierto') return 'PROVIDER_UNCERTAIN';
+  return 'PROVIDER_PERMANENT';
+}
 
 /**
  * Procesa un lote del outbox: reclama, descifra, comprueba la allowlist, renderiza, envía y registra cada intento.
@@ -28,7 +36,7 @@ const PERMANENT: Pick<SendResult, 'kind'> = { kind: 'permanente' };
  * vence y se recupera en un ciclo posterior.
  */
 export function createOutboxProcessor({
-  gateway, sender, keyring, appPublicUrl, inboxAllowlist, now = Date.now, random = Math.random,
+  gateway, sender, keyring, appPublicUrl, inboxAllowlist, now = Date.now, random = Math.random, onOutcome,
 }: OutboxProcessorDependencies) {
   const attempt = (message: ClaimedMessage, result: SendResult): AttemptRecord => {
     const delay = result.kind === 'transitorio' || result.kind === 'incierto' ? nextDelayMs(message.attemptNo, random()) : null;
@@ -49,15 +57,26 @@ export function createOutboxProcessor({
     try {
       const payload = openEmailPayload(keyring, message.outboxId, message.sealedPayload);
       const recipient = message.recipient ?? payload.recipient;
-      if (recipient === undefined || recipient === null) return PERMANENT as SendResult;
+      if (recipient === undefined || recipient === null) {
+        onOutcome?.('PAYLOAD_INVALID');
+        return PERMANENT as SendResult;
+      }
       to = recipient;
       email = renderEmail(message.kind, payload, appPublicUrl, { notAfter: message.notAfter, ...(message.display ? { display: message.display } : {}) });
     } catch (error) {
-      if (error instanceof SealedPayloadError) return PERMANENT as SendResult;
+      if (error instanceof SealedPayloadError) {
+        onOutcome?.('PAYLOAD_INVALID');
+        return PERMANENT as SendResult;
+      }
       throw error;
     }
-    if (inboxAllowlist !== null && !inboxAllowlist.has(to.toLowerCase())) return PERMANENT as SendResult;
-    return sender.send({ to, subject: email.subject, text: email.text, html: email.html, idempotencyKey: message.idempotencyKey });
+    if (inboxAllowlist !== null && !inboxAllowlist.has(to.toLowerCase())) {
+      onOutcome?.('ALLOWLIST_BLOCKED');
+      return PERMANENT as SendResult;
+    }
+    const result = await sender.send({ to, subject: email.subject, text: email.text, html: email.html, idempotencyKey: message.idempotencyKey });
+    if (result.kind !== 'ok') onOutcome?.(providerOutcomeCode(result));
+    return result;
   };
 
   return Object.freeze({
@@ -72,6 +91,7 @@ export function createOutboxProcessor({
         // Nunca se envía pasado `not_after`, aunque el reclamo fuera válido: el barrido de vencimiento lo cerrará.
         if (now() >= Date.parse(message.notAfter)) {
           skipped += 1;
+          onOutcome?.('EXPIRED');
           continue;
         }
         try {
@@ -83,6 +103,7 @@ export function createOutboxProcessor({
           else retried += 1;
         } catch {
           skipped += 1;
+          onOutcome?.('RECORD_FAILED');
         }
       }
       return { claimed: messages.length, sent, failed, retried, skipped };
