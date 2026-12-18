@@ -99,7 +99,7 @@ describe('AUTH-01 Inicio de sesión', () => {
       const acknowledged = waitForLive(view, successMessage);
       await act(async () => { login.resolve(jsonResponse(session)); await csrfRequested.promise; });
       expect(requests.map(({ url }) => url)).toEqual(['/api/v1/auth/sessions', '/api/v1/auth/csrf-token']);
-      expect(requests[1]?.init).toMatchObject({ credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer' });
+      expect(requests[1]?.init).toMatchObject({ credentials: 'same-origin', cache: 'no-cache', referrerPolicy: 'no-referrer' });
       expect(requests[1]?.init?.method ?? 'GET').toBe('GET');
       expect(view.querySelector('[aria-live="polite"]')?.textContent).not.toMatch(successMessage);
       await act(async () => { csrfReply.resolve(jsonResponse(csrf)); await acknowledged; });

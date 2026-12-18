@@ -1,7 +1,7 @@
 meta {
   name: Cerrar sesión
   type: http
-  seq: 18
+  seq: 19
 }
 
 delete {
@@ -19,5 +19,6 @@ headers {
 tests {
   test("el logout responde 204", function () {
     expect(res.getStatus()).to.equal(204);
+    expect(res.getHeader("clear-site-data")).to.equal('"cache"');
   });
 }

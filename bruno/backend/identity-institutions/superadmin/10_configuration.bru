@@ -14,5 +14,7 @@ tests {
   test("la configuración existe y solo expone finalDemoAt", function () {
     expect(res.getStatus()).to.equal(200);
     expect(Object.keys(res.getBody().data)).to.include("finalDemoAt");
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+    bru.setVar("configurationEtag", res.getHeader("etag"));
   });
 }

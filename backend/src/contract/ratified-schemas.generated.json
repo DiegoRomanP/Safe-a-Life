@@ -540,6 +540,7 @@
         "def": "GetHospitalSuccess"
       },
       "errorStatuses": [
+        "304",
         "400",
         "401",
         "403",
@@ -765,6 +766,7 @@
         "def": "GetSuperadminConfigurationSuccess"
       },
       "errorStatuses": [
+        "304",
         "400",
         "401",
         "403",
@@ -869,6 +871,7 @@
         "def": "ListHospitalSitesSuccess"
       },
       "errorStatuses": [
+        "304",
         "400",
         "401",
         "403",
@@ -890,6 +893,7 @@
         "def": "ListHospitalsSuccess"
       },
       "errorStatuses": [
+        "304",
         "400",
         "401",
         "403",
@@ -973,6 +977,7 @@
         "def": "ListOwnHospitalSitesSuccess"
       },
       "errorStatuses": [
+        "304",
         "400",
         "401",
         "403",

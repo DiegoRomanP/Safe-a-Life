@@ -1,4 +1,5 @@
 import type { Express, Response } from 'express';
+import { cacheableCatalog } from '../../../shared/http/cache-headers.js';
 import { sendData } from '../../../shared/http/respond.js';
 import { compileOperation } from '../../../shared/validation/contract-validator.js';
 import type { InstitutionsService } from '../application/institutions-service.js';
@@ -37,7 +38,7 @@ export function registerInstitutionsRoutes(app: Express, { institutions, secrets
   const listOwnSites = op('listOwnHospitalSites');
   const token = (res: Response) => requirePrincipal(res).accessToken;
 
-  app.get('/api/v1/superadmin/hospitals', ...guards.superadminRead, async (req, res) => {
+  app.get('/api/v1/superadmin/hospitals', ...guards.superadminRead, cacheableCatalog, async (req, res) => {
     const query = parse<PageQueryParams>(listHospitals, 'query', req);
     const cursor = readCursor(res, 'listHospitals', query, secrets.cursor);
     respondPage(listHospitals, 'listHospitals', await institutions.listHospitals(token(res), { limit: pageLimit(query), cursor }), res, secrets.cursor);
@@ -50,7 +51,7 @@ export function registerInstitutionsRoutes(app: Express, { institutions, secrets
     sendData(res, 201, ok(createHospital, await institutions.createHospital(token(res), key, body)));
   });
 
-  app.get('/api/v1/superadmin/hospitals/:hospitalId', ...guards.superadminRead, async (req, res) => {
+  app.get('/api/v1/superadmin/hospitals/:hospitalId', ...guards.superadminRead, cacheableCatalog, async (req, res) => {
     noQuery(getHospital, req);
     const { hospitalId } = parse<{ hospitalId: string }>(getHospital, 'params', req);
     sendData(res, 200, ok(getHospital, await institutions.getHospital(token(res), hospitalId)));
@@ -64,7 +65,7 @@ export function registerInstitutionsRoutes(app: Express, { institutions, secrets
     sendData(res, 200, ok(updateHospital, await institutions.updateHospital(token(res), key, hospitalId, body)));
   });
 
-  app.get('/api/v1/superadmin/hospitals/:hospitalId/sites', ...guards.superadminRead, async (req, res) => {
+  app.get('/api/v1/superadmin/hospitals/:hospitalId/sites', ...guards.superadminRead, cacheableCatalog, async (req, res) => {
     noQuery(listHospitalSites, req);
     const { hospitalId } = parse<{ hospitalId: string }>(listHospitalSites, 'params', req);
     sendData(res, 200, ok(listHospitalSites, { items: await institutions.listHospitalSites(token(res), hospitalId) }));
@@ -101,7 +102,7 @@ export function registerInstitutionsRoutes(app: Express, { institutions, secrets
     sendData(res, 200, ok(revokeMembership, await institutions.revokeMembership(token(res), key, membershipId, body.reason)));
   });
 
-  app.get('/api/v1/superadmin/configuration', ...guards.superadminRead, async (req, res) => {
+  app.get('/api/v1/superadmin/configuration', ...guards.superadminRead, cacheableCatalog, async (req, res) => {
     noQuery(getConfiguration, req);
     sendData(res, 200, ok(getConfiguration, await institutions.getConfiguration(token(res))));
   });
@@ -124,7 +125,7 @@ export function registerInstitutionsRoutes(app: Express, { institutions, secrets
     sendData(res, 200, ok(listTasks, { items: await institutions.listTasks(token(res)) }));
   });
 
-  app.get('/api/v1/hospitals/me/sites', ...guards.adminRead, async (req, res) => {
+  app.get('/api/v1/hospitals/me/sites', ...guards.adminRead, cacheableCatalog, async (req, res) => {
     const query = parse<PageQueryParams>(listOwnSites, 'query', req);
     const cursor = readCursor(res, 'listOwnHospitalSites', query, secrets.cursor);
     respondPage(listOwnSites, 'listOwnHospitalSites',

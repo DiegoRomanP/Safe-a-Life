@@ -337,6 +337,56 @@ describe('rollback', () => {
 });
 
 
+describe('caché HTTP de catálogos (ADR-010, enmienda 2026-12-17)', () => {
+  it('el catálogo de hospitales es privado y revalidable, y responde 304 con el mismo ETag', async () => {
+    const first = await superadmin.send('GET', '/api/v1/superadmin/hospitals');
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get('cache-control')).toBe('private, no-cache');
+    expect(first.headers.get('vary')).toBe('Cookie');
+    const etag = first.headers.get('etag') as string;
+    expect(etag).toMatch(/^W\/"[\w-]{27}"$/);
+
+    const again = await superadmin.send('GET', '/api/v1/superadmin/hospitals', { headers: { 'if-none-match': etag } });
+    expect(again.status).toBe(304);
+    expect(again.text).toBe('');
+    expect(again.headers.get('etag')).toBe(etag);
+  });
+
+  it('las sedes propias del admin y la configuración también son cacheables', async () => {
+    const sites = await admin1.send('GET', '/api/v1/hospitals/me/sites');
+    const configuration = await superadmin.send('GET', '/api/v1/superadmin/configuration');
+
+    for (const response of [sites, configuration]) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('private, no-cache');
+      expect(response.headers.get('etag')).toBeTruthy();
+    }
+  });
+
+  it('un rechazo en una ruta de catálogo y las rutas con datos sensibles siguen con no-store', async () => {
+    const denied = await donor.send('GET', '/api/v1/superadmin/hospitals');
+    const audit = await superadmin.send('GET', '/api/v1/superadmin/audit-events');
+    const profile = await donor.send('GET', '/api/v1/donors/me/profile');
+
+    expect(denied.status).toBe(403);
+    for (const response of [denied, audit, profile]) {
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('etag')).toBeNull();
+    }
+  });
+
+  it('cerrar sesión pide al navegador borrar su caché', async () => {
+    const client = new ApiClient(backend.baseUrl);
+    expect((await client.login(SEED_USERS.donor2.email)).status).toBe(200);
+
+    const response = await client.send('DELETE', '/api/v1/auth/sessions/current');
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('clear-site-data')).toBe('"cache"');
+  });
+});
+
 describe('contrato', () => {
   it('todo estado HTTP devuelto por el backend está declarado para su operación en docs/openapi.json', () => {
     // Sin un mínimo, ejecutar solo esta prueba (-t) dejaría `observed` vacío y pasaría sin comprobar nada.

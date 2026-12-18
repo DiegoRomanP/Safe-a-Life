@@ -28,8 +28,9 @@ function errorCode(body: unknown): string | undefined {
 }
 
 /**
- * Llamada al backend real por el proxy same-origin (ADR-004): cookies HttpOnly, sin caché ni referrer, Idempotency-Key en
- * cada mutación y CSRF cuando hay sesión. Todo fallo es un `ApiError` con el estado y el código del contrato.
+ * Llamada al backend real por el proxy same-origin (ADR-004): cookies HttpOnly, sin referrer, Idempotency-Key en cada
+ * mutación y CSRF cuando hay sesión. Los GET usan `no-cache`: el navegador revalida con el ETag y solo guarda lo que el
+ * servidor permite (catálogos `private, no-cache`; todo lo demás llega `no-store`, ADR-010). Las mutaciones, `no-store`. Todo fallo es un `ApiError` con el estado y el código del contrato.
  */
 export async function apiRequest(method: Method, path: string, options: RequestOptions = {}): Promise<unknown> {
   const headers: Record<string, string> = { ...options.headers };
@@ -47,7 +48,7 @@ export async function apiRequest(method: Method, path: string, options: RequestO
     response = await fetch(`/api/v1${path}`, {
       method,
       credentials: 'same-origin',
-      cache: 'no-store',
+      cache: method === 'GET' ? 'no-cache' : 'no-store',
       referrerPolicy: 'no-referrer',
       headers,
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
