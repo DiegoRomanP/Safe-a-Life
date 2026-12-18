@@ -20,12 +20,6 @@ const backLink = (
   </Link>
 );
 
-// Detalle de una invitación dentro de la cuenta, con el diseño de LINK-01
-// (Penpot «+»). Datos de getOwnInvitation; responder usa
-// changeOwnInvitationResponse, que solo CAMBIA una respuesta ya registrada mientras
-// la invitación siga activa: la primera se da con el enlace de un solo uso del
-// correo (recordInitialInvitationResponse, RF-INV-04), y el backend responde 409 si
-// se intenta aquí.
 export function InvitationDetailPage() {
   const { invitationId = '' } = useParams();
   const { scenario, getInvitation } = useDonorDemo();
