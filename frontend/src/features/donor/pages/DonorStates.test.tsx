@@ -66,6 +66,7 @@ describe('Estados de carga del área del donante', () => {
     expect(view.textContent).toContain('Por seguridad no mostramos más información.');
     expect(view.textContent).not.toContain('Hospital Nacional Central');
     expect(view.textContent).not.toContain('Sede San Borja');
+    expect(view.textContent).not.toContain('Av. Ejemplo 120');
   });
 
   it('un conflicto al responder avisa que no se guardó y no cambia la respuesta', async () => {
@@ -102,7 +103,7 @@ describe('Estados de carga del área del donante', () => {
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Guardando tu respuesta…');
     click(button(view, 'Confirmar intención de asistir'));
     await settle();
-    expect(view.textContent).toContain('Tu respuesta: No podré asistir');
+    expect(view.textContent).toContain('Tu respuesta: No podrá asistir');
     click(view.querySelector('main a[href="/donante/historial"]'));
     await settle();
     expect(view.querySelectorAll('ol > li')).toHaveLength(2);
@@ -121,7 +122,7 @@ describe('Estados de carga del área del donante', () => {
     api.readDelayMs = 0;
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 120)); });
     await settle();
-    expect(view.textContent).toContain('Tu respuesta: No podré asistir');
+    expect(view.textContent).toContain('Tu respuesta: No podrá asistir');
     expect(button(view, 'Confirmar intención de asistir')?.getAttribute('aria-disabled')).toBe('false');
     click(view.querySelector('main a[href="/donante/historial"]'));
     await settle();

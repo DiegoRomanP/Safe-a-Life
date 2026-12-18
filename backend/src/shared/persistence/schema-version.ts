@@ -1,2 +1,2 @@
 /** Versión de la última migración que este backend espera encontrar (`app.schema_version`). */
-export const EXPECTED_SCHEMA_VERSION = '20261127010000';
+export const EXPECTED_SCHEMA_VERSION = '20261218010000';

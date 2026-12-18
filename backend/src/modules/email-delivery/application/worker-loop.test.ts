@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createWorkerLoop } from './worker-loop.js';
 import type { OutboxProcessor } from './process-outbox.js';
 
-function harness(options: { claimed?: number; failProcessor?: boolean; maintenance?: () => Promise<unknown> } = {}) {
+function harness(options: { claimed?: number; sent?: number; failed?: number; retried?: number; skipped?: number; failProcessor?: boolean; maintenance?: () => Promise<unknown> } = {}) {
   let clock = 0;
   const logs: Array<[string, string, number]> = [];
   let expires = 0;
@@ -10,7 +10,13 @@ function harness(options: { claimed?: number; failProcessor?: boolean; maintenan
     runOnce: async () => {
       if (options.failProcessor) throw new Error('canario-secreto');
       clock += 5;
-      return { claimed: options.claimed ?? 0, sent: 0, failed: 0, retried: 0, skipped: 0 };
+      return {
+        claimed: options.claimed ?? 0,
+        sent: options.sent ?? 0,
+        failed: options.failed ?? 0,
+        retried: options.retried ?? 0,
+        skipped: options.skipped ?? 0,
+      };
     },
   } as unknown as OutboxProcessor;
   const loop = createWorkerLoop({
@@ -54,6 +60,17 @@ describe('bucle del worker', () => {
 
     expect(busy.logs).toEqual([['worker.ciclo', 'OK', 5]]);
     expect(idle.logs).toEqual([['worker.ciclo', 'SIN_TRABAJO', 5]]);
+  });
+
+  it('un ciclo con fallos registra CON_FALLOS o PARCIAL en lugar de OK', async () => {
+    const allFailed = harness({ claimed: 2, failed: 2 });
+    const partial = harness({ claimed: 2, sent: 1, retried: 1 });
+
+    await allFailed.loop.tick();
+    await partial.loop.tick();
+
+    expect(allFailed.logs).toEqual([['worker.ciclo', 'CON_FALLOS', 5]]);
+    expect(partial.logs).toEqual([['worker.ciclo', 'PARCIAL', 5]]);
   });
 
   it('vence el outbox en el primer ciclo y luego cada 60 s, no en cada ciclo', async () => {

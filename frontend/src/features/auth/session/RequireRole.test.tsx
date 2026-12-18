@@ -49,7 +49,7 @@ describe('RequireRole (área del donante)', () => {
     const view = renderRoute('/donante/perfil', null);
     await settleRoute();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(getAuthSession()).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe('RequireRole (área del donante)', () => {
     const view = renderRoute('/donante/perfil', null);
     await settleRoute();
 
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
   });
 
   // H-21: una sesión válida de otro rol vuelve a su propia área, no a /ingresar.
@@ -143,13 +143,13 @@ describe('RequireRole (áreas administrativas, aal 2)', () => {
     stubFetch(() => json({ error: { code: 'AUTHENTICATION_REQUIRED' } }, 401));
     const wrongRole = renderRoute('/superadmin', { ...admin, aal: 2 });
     await settleRoute();
-    expect(wrongRole.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(wrongRole.querySelector('h1')?.textContent).toBe('Ingresar');
   });
 
   it('sin sesión, /hospital vuelve a /ingresar', async () => {
     stubFetch(() => json({ error: { code: 'AUTHENTICATION_REQUIRED' } }, 401));
     const view = renderRoute('/hospital', null);
     await settleRoute();
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
   });
 });

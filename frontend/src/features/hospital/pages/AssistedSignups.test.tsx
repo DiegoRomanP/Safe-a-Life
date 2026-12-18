@@ -19,7 +19,7 @@ describe('HOS-06 Altas asistidas', () => {
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Altas asistidas');
     const labels = [...view.querySelectorAll('form label')].map((label) => label.textContent);
-    expect(labels).toEqual(['Correo (obligatorio)', 'Nombre']);
+    expect(labels).toEqual(['Correo electrónico (obligatorio)', 'Nombre']);
     expect(view.querySelector('nav [aria-current="page"]')?.textContent).toBe('Altas asistidas');
   });
 
@@ -28,13 +28,13 @@ describe('HOS-06 Altas asistidas', () => {
     await settle();
     await press(button(view, 'Enviar invitación'));
     expect(view.textContent).toContain('Ingresa el correo de la persona.');
-    expect(document.activeElement).toBe(control(view, 'Correo'));
+    expect(document.activeElement).toBe(control(view, 'Correo electrónico'));
   });
 
   it('el resultado es neutral, no repite el correo y suma una alta pendiente', async () => {
     const view = renderRoute('/hospital/altas');
     await settle();
-    type(control(view, 'Correo'), 'persona@example.test');
+    type(control(view, 'Correo electrónico'), 'persona@example.test');
     await press(button(view, 'Enviar invitación'));
     expect(api().calls).toContain('POST /hospitals/me/assisted-signups');
     const live = view.querySelector('[aria-live="polite"]');

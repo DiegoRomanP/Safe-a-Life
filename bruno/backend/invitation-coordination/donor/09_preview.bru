@@ -1,5 +1,5 @@
 meta {
-  name: La vista previa muestra solo hospital, sede y acción
+  name: La vista previa muestra solo hospital, sede, dirección pública y acción
   type: http
   seq: 10
 }
@@ -11,10 +11,11 @@ get {
 }
 
 tests {
-  test("200 con los cuatro campos y no-store", function () {
+  test("200 con los cinco campos y no-store", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getHeader("cache-control")).to.contain("no-store");
-    expect(Object.keys(res.getBody().data).sort()).to.deep.equal(["expiresAt","hospitalName","intendedAction","publicSiteName"]);
+    expect(Object.keys(res.getBody().data).sort()).to.deep.equal(["expiresAt","hospitalName","intendedAction","publicAddress","publicSiteName"]);
+    expect(res.getBody().data.publicAddress).to.be.a("string").and.not.empty;
     expect(res.getBody().data.intendedAction).to.equal("confirmar");
   });
 }

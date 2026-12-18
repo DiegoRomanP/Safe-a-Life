@@ -12,7 +12,7 @@ describe('Badge', () => {
     ['warning', 'Pendiente', 'bg-warning-soft'],
     ['danger', 'Cancelada', 'bg-danger-soft'],
     ['neutral', 'Borrador', 'bg-neutral-soft'],
-    ['brand', 'Prototipo académico', 'bg-brand-soft'],
+    ['brand', 'Save a Life', 'bg-brand-soft'],
     ['urgent', 'Urgente', 'text-urgent'],
     ['critical', 'Crítica', 'text-critical'],
   ] as const)('tono %s muestra el texto «%s»', (tone, label, expected) => {

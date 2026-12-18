@@ -1,4 +1,4 @@
-import { compose, type RenderedEmail } from './common.js';
+import { compose, type ComposeLink, type RenderedEmail } from './common.js';
 
 /**
  * Builder de correos: se agregan las partes en orden (párrafos y enlaces) y `build()` arma las dos
@@ -6,8 +6,8 @@ import { compose, type RenderedEmail } from './common.js';
  */
 export class EmailBuilder {
   private readonly parrafos: string[] = [];
-  private enlacePrincipal: string | null = null;
-  private readonly extras: { label: string; url: string }[] = [];
+  private enlacePrincipal: ComposeLink | null = null;
+  private readonly extras: ComposeLink[] = [];
 
   constructor(private readonly asunto: string) {}
 
@@ -16,13 +16,17 @@ export class EmailBuilder {
     return this;
   }
 
-  enlace(url: string): this {
-    this.enlacePrincipal = url;
+  enlace(link: ComposeLink): this {
+    this.enlacePrincipal = link;
     return this;
   }
 
-  enlaceExtra(label: string, url: string): this {
-    this.extras.push({ label, url });
+  enlaceExtra(labelOrLink: ComposeLink, url?: string): this {
+    if (typeof labelOrLink === 'string' && url !== undefined) {
+      this.extras.push({ label: labelOrLink, url });
+    } else {
+      this.extras.push(labelOrLink);
+    }
     return this;
   }
 

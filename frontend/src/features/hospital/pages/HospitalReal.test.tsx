@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
-import { press, settle, setupRender, type } from '../../../test/render.js';
+import { describe, expect, it, vi } from 'vitest';
+import { click, press, settle, setupRender, type } from '../../../test/render.js';
 import { registerHospitalApi } from '../../../test/hospitalApi.js';
 import { renderRoute } from '../../../test/renderRoute.js';
 
@@ -76,6 +76,15 @@ describe('Hospital contra el backend', () => {
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('2 invitaciones creadas y 2 correos en cola de envío.');
   });
 
+  it('un solo envío usa singular en la necesidad y en el correo en cola', async () => {
+    const view = renderRoute('/hospital/necesidades/nueva');
+    await settle();
+    fillNeed(view);
+    api().nextBatchSize = 1;
+    await press(button(view, 'Publicar e invitar'));
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('1 invitación creada y 1 correo en cola de envío.');
+  });
+
   it('si el lote falla, la necesidad queda activa, no se anuncia ningún envío y se explica cómo pedirlo', async () => {
     const view = renderRoute('/hospital/necesidades/nueva');
     await settle();
@@ -98,12 +107,102 @@ describe('Hospital contra el backend', () => {
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('No había donantes compatibles disponibles: no se envió ningún correo.');
   });
 
-  it('publicar desde el detalle de un borrador activa y pide el lote', async () => {
+  it('publicar desde el detalle de un borrador pide confirmación, no publica sin confirmar y activa al confirmar', async () => {
     const draft = api().needs.find((need) => need.status === 'borrador')!;
     const view = renderRoute(`/hospital/necesidades/${draft.needId}`);
     await settle();
     await press(button(view, 'Publicar e invitar'));
+    expect(document.activeElement).toBe(button(view, 'Sí, publicar e invitar'));
+    expect(view.textContent).toContain('correos');
+    expect(api().calls.some((call) => !call.startsWith('GET'))).toBe(false);
+
+    await press(button(view, 'Volver'));
+    expect(document.activeElement).toBe(button(view, 'Publicar e invitar'));
+    expect(api().calls.some((call) => !call.startsWith('GET'))).toBe(false);
+
+    await press(button(view, 'Publicar e invitar'));
+    await press(button(view, 'Sí, publicar e invitar'));
+    expect(api().calls).toContain(`PATCH /hospitals/me/needs/${draft.needId}`);
     expect(api().calls).toContain(`POST /hospitals/me/needs/${draft.needId}/invitation-batches`);
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Necesidad publicada');
+  });
+
+  it('permite cancelar un borrador activo desde su detalle', async () => {
+    const draft = api().needs.find((need) => need.status === 'borrador')!;
+    const view = renderRoute(`/hospital/necesidades/${draft.needId}`);
+    await settle();
+    await press(button(view, 'Cancelar necesidad'));
+    expect(document.activeElement).toBe(button(view, 'Sí, cancelar necesidad'));
+    await press(button(view, 'Sí, cancelar necesidad'));
+    expect(api().calls).toContain(`PATCH /hospitals/me/needs/${draft.needId}`);
+    expect(api().needs.find((need) => need.needId === draft.needId)?.status).toBe('cancelada');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Necesidad cancelada');
+    expect(button(view, 'Cancelar necesidad')).toBeNull();
+    expect(button(view, 'Publicar e invitar')).toBeNull();
+  });
+
+  it('permite cancelar un borrador vencido desde su detalle y no permite publicarlo', async () => {
+    const draft = api().needs.find((need) => need.status === 'borrador')!;
+    draft.status = 'vencida';
+    const view = renderRoute(`/hospital/necesidades/${draft.needId}`);
+    await settle();
+    expect(button(view, 'Publicar e invitar')).toBeNull();
+    await press(button(view, 'Cancelar necesidad'));
+    expect(document.activeElement).toBe(button(view, 'Sí, cancelar necesidad'));
+    await press(button(view, 'Sí, cancelar necesidad'));
+    expect(api().calls).toContain(`PATCH /hospitals/me/needs/${draft.needId}`);
+    expect(api().needs.find((need) => need.needId === draft.needId)?.status).toBe('cancelada');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Necesidad cancelada');
+    expect(button(view, 'Cancelar necesidad')).toBeNull();
+  });
+
+  it('si una necesidad vencida devuelve 409 al cancelar muestra el aviso de error sin pasar a cancelada', async () => {
+    const need = api().needs.find((item) => item.needId === A104)!;
+    need.status = 'vencida';
+    api().transitionStatus = 409;
+    const view = renderRoute(`/hospital/necesidades/${A104}`);
+    await settle();
+    await press(button(view, 'Cancelar necesidad'));
+    await press(button(view, 'Sí, cancelar necesidad'));
+    expect(alerts(view)).toContain('El servidor no pudo aplicar el cambio');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).not.toContain('Necesidad cancelada');
+    expect(api().needs.find((item) => item.needId === A104)?.status).toBe('vencida');
+  });
+
+  it('mientras la confirmación de publicar está pendiente deshabilita botones y evita doble envío', async () => {
+    const draft = api().needs.find((need) => need.status === 'borrador')!;
+    const view = renderRoute(`/hospital/necesidades/${draft.needId}`);
+    await settle();
+
+    const baseFetch = globalThis.fetch;
+    let patchRequests = 0;
+    let releasePatch!: () => void;
+    const patchGate = new Promise<void>((resolve) => {
+      releasePatch = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'PATCH') {
+        patchRequests += 1;
+        await patchGate;
+      }
+      return baseFetch(input, init);
+    });
+
+    await press(button(view, 'Publicar e invitar'));
+    const confirmBtn = button(view, 'Sí, publicar e invitar');
+    const cancelBtn = button(view, 'Volver');
+    click(confirmBtn);
+    expect(confirmBtn?.getAttribute('aria-disabled')).toBe('true');
+    expect(confirmBtn?.getAttribute('aria-busy')).toBe('true');
+    expect(cancelBtn?.getAttribute('aria-disabled')).toBe('true');
+    click(confirmBtn);
+    expect(patchRequests).toBe(1);
+
+    await act(async () => {
+      releasePatch();
+    });
+    await settle();
+    expect(api().calls.filter((call) => call === `PATCH /hospitals/me/needs/${draft.needId}`)).toHaveLength(1);
     expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Necesidad publicada');
   });
 

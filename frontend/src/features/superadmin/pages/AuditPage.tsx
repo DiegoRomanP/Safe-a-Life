@@ -34,7 +34,7 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Auditoría minimizada" description="Eventos append-only con identificadores opacos y sin valores personales." />
+      <PageHeader title="Auditoría minimizada" description="Registro que conserva los eventos sin modificarlos, con identificadores y sin datos personales." />
       <Alert tone="info" title="Sin PII en auditoría">
         No se guardan nombres, correos, coordenadas, tokens ni valores anteriores o nuevos.
       </Alert>
@@ -82,7 +82,7 @@ export function AuditPage() {
       </p>
 
       {visible.length === 0 ? (
-        <EmptyState message="No hay eventos con esos filtros" />
+        <EmptyState title="Sin resultados" message="No hay eventos con esos filtros" />
       ) : (
         <TableScroll label="Eventos de auditoría">
           <table className="w-full min-w-[880px] text-left">

@@ -8,7 +8,7 @@ const options: Array<{ value: TokenStatus; label: string }> = [
   { value: 'invalid', label: 'Inválido' },
 ];
 
-export type DevStatusPickerProps = { value: TokenStatus; onChange: (status: TokenStatus) => void };
+export type DevStatusPickerProps = { value: TokenStatus | null; onChange: (status: TokenStatus) => void };
 
 // Solo para desarrollo: sin backend (D-4) no hay forma de saber el estado del
 // enlace. Quien lo usa lo monta únicamente cuando import.meta.env.DEV es true.

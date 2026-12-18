@@ -31,15 +31,15 @@ export function LoginPage() {
       asideTitle="Accede a tu espacio seguro"
       asideDetail="Gestiona tus invitaciones o coordina necesidades de tu institución según tu rol asignado."
       asideFooter={
-        <Alert tone="info" title="Uso académico">
-          No ingreses datos reales en este prototipo.
+        <Alert tone="info" title="Acceso protegido">
+          Tu sesión utiliza cookies seguras y verificación reforzada para cuentas institucionales.
         </Alert>
       }
     >
       <AuthCard labelledBy="login-titulo" className="max-w-[580px]">
         <div className="flex flex-col gap-1">
           <h1 id="login-titulo" className="text-3xl font-bold text-ink">
-            Iniciar sesión
+            Ingresar
           </h1>
           <p className="text-muted">Ingresa con tu correo verificado.</p>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { InlineConfirm, useInlineConfirm } from '../../../components/actions/InlineConfirm.js';
 import { SuccessNotice } from '../../../components/states/SuccessNotice.js';
 import { LinkButton } from '../../../components/ui/LinkButton.js';
 import { Alert } from '../../../components/ui/Alert.js';
@@ -24,12 +25,18 @@ const createdMessage = {
   borrador: 'Borrador guardado',
 } as const;
 
+function plural(n: number, singular: string, pluralForm: string): string {
+  return n === 1 ? singular : pluralForm;
+}
+
 // Qué pasó con el primer lote al publicar: nunca se promete un envío que el servidor no hizo.
 function invitationDetail(invitation: BatchRequestResult | null | undefined): string {
   if (invitation === undefined) return '';
   if (invitation === null) return ' No se pudo solicitar el lote de invitaciones: pídelo desde «Lotes de invitación».';
   if (invitation.createdInvitationCount === 0) return ' No había donantes compatibles disponibles: no se envió ningún correo.';
-  return ` ${invitation.createdInvitationCount} ${invitation.createdInvitationCount === 1 ? 'invitación' : 'invitaciones'} creadas y ${invitation.queuedEmailCount} correos en cola de envío.`;
+  const invitations = plural(invitation.createdInvitationCount, 'invitación creada', 'invitaciones creadas');
+  const emails = plural(invitation.queuedEmailCount, 'correo', 'correos');
+  return ` ${invitation.createdInvitationCount} ${invitations} y ${invitation.queuedEmailCount} ${emails} en cola de envío.`;
 }
 
 // HOS-03 Detalle de necesidad (Penpot «+»). Datos de getOwnHospitalNeed y de
@@ -48,32 +55,52 @@ export function NeedDetailPage() {
     const state = location.state as { created?: keyof typeof createdMessage; invitation?: BatchRequestResult | null } | null;
     return state?.created ? { message: createdMessage[state.created], extra: state.created === 'activa' ? invitationDetail(state.invitation) : '' } : undefined;
   });
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const noticeRef = useRef<HTMLDivElement>(null);
-  // Al abrir o cerrar la confirmación, el botón pulsado desaparece: el foco va
-  // al botón que lo reemplaza para no caer en el body.
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  // Marca que el cierre vino de «Volver» (y no de confirmar), para devolver el
-  // foco a «Cancelar necesidad».
-  const returnFocusRef = useRef(false);
   const need = needs.find((item) => item.needId === needId);
   usePolling(() => void refreshNeeds(), PANEL_REFRESH_MS, need !== undefined && isLiveNeed(need.status));
+
+  const {
+    open: publishingOpen,
+    pending: publishingPending,
+    confirmRef: publishConfirmRef,
+    cancelRef: publishCancelRef,
+    start: startPublish,
+    dismiss: dismissPublish,
+    reset: resetPublish,
+    confirm: confirmPublish,
+  } = useInlineConfirm({
+    onConfirm: async () => {
+      if (!need) return false;
+      const outcome = await publishNeed(need.needId);
+      if (!outcome) return false;
+      setNotice({ message: createdMessage.activa, extra: invitationDetail(outcome.invitation) });
+      return true;
+    },
+  });
+
+  const {
+    open: cancellingOpen,
+    pending: cancellingPending,
+    confirmRef: cancelConfirmRef,
+    cancelRef: cancelTriggerRef,
+    start: startCancel,
+    dismiss: dismissCancel,
+    reset: resetCancel,
+    confirm: confirmCancel,
+  } = useInlineConfirm({
+    onConfirm: async () => {
+      if (!need) return false;
+      if (!(await transitionNeed(need.needId, 'cancelada'))) return false;
+      setNotice({ message: 'Necesidad cancelada', extra: '' });
+      return true;
+    },
+  });
 
   useEffect(() => {
     if (!notice) return;
     noticeRef.current?.focus();
     if (location.state) navigate(location.pathname, { replace: true, state: null });
   }, [notice, location.state, location.pathname, navigate]);
-
-  useEffect(() => {
-    if (confirmingCancel) {
-      confirmRef.current?.focus();
-    } else if (returnFocusRef.current) {
-      returnFocusRef.current = false;
-      cancelRef.current?.focus();
-    }
-  }, [confirmingCancel]);
 
   if (!need) {
     return (
@@ -92,17 +119,9 @@ export function NeedDetailPage() {
   const status = needStatusLabel[need.status];
   const urgency = urgencyLabel[need.urgency];
   const progress = Math.min(100, Math.round((need.confirmedIntentCount / need.targetConfirmations) * 100));
-
-  async function publish() {
-    const outcome = await publishNeed(need!.needId);
-    if (outcome) setNotice({ message: createdMessage.activa, extra: invitationDetail(outcome.invitation) });
-  }
-
-  async function cancel() {
-    if (!(await transitionNeed(need!.needId, 'cancelada'))) return;
-    setConfirmingCancel(false);
-    setNotice({ message: 'Necesidad cancelada', extra: '' });
-  }
+  const canCancel = need.status === 'activa' || need.status === 'borrador' || need.status === 'vencida';
+  const canPublish = need.status === 'borrador';
+  const busy = cancellingPending || publishingPending;
 
   return (
     <>
@@ -118,32 +137,62 @@ export function NeedDetailPage() {
             <Badge tone={urgency.tone}>{`${urgency.label} · informativa`}</Badge>
           </div>
         </div>
-        {need.status === 'activa' && !confirmingCancel && (
-          <Button ref={cancelRef} variant="danger" onClick={() => setConfirmingCancel(true)}>
-            Cancelar necesidad
-          </Button>
+        {(canCancel || canPublish) && (
+          <div className="flex flex-wrap gap-3">
+            {canCancel && !cancellingOpen && (
+              <Button
+                ref={cancelTriggerRef}
+                variant="danger"
+                aria-disabled={busy}
+                onClick={() => {
+                  if (busy) return;
+                  resetPublish();
+                  startCancel();
+                }}
+              >
+                Cancelar necesidad
+              </Button>
+            )}
+            {canPublish && !publishingOpen && (
+              <Button
+                ref={publishCancelRef}
+                aria-disabled={busy}
+                onClick={() => {
+                  if (busy) return;
+                  resetCancel();
+                  startPublish();
+                }}
+              >
+                Publicar e invitar
+              </Button>
+            )}
+          </div>
         )}
-        {need.status === 'borrador' && <Button onClick={() => void publish()}>Publicar e invitar</Button>}
       </div>
 
-      {confirmingCancel && (
-        <Alert tone="warning" title={`¿Cancelar ${code}?`}>
-          <p>La necesidad pasará a «Cancelada». Esta acción no se puede deshacer.</p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Button ref={confirmRef} variant="danger" onClick={() => void cancel()}>
-              Sí, cancelar necesidad
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                returnFocusRef.current = true;
-                setConfirmingCancel(false);
-              }}
-            >
-              Volver
-            </Button>
-          </div>
-        </Alert>
+      {canCancel && cancellingOpen && (
+        <InlineConfirm
+          title={`¿Cancelar ${code}?`}
+          description="La necesidad pasará a «Cancelada». Esta acción no se puede deshacer."
+          confirmLabel="Sí, cancelar necesidad"
+          pending={cancellingPending}
+          confirmRef={cancelConfirmRef}
+          onConfirm={confirmCancel}
+          onCancel={dismissCancel}
+        />
+      )}
+
+      {canPublish && publishingOpen && (
+        <InlineConfirm
+          title={`¿Publicar ${code} e invitar donantes?`}
+          description="La necesidad pasará a «Activa» y se enviarán correos del primer lote a los candidatos preseleccionados compatibles disponibles."
+          confirmLabel="Sí, publicar e invitar"
+          confirmVariant="primary"
+          pending={publishingPending}
+          confirmRef={publishConfirmRef}
+          onConfirm={confirmPublish}
+          onCancel={dismissPublish}
+        />
       )}
 
       <ActionError />

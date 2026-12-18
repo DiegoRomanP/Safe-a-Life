@@ -182,7 +182,9 @@ export function createDonorRecordsService({
         const setupToken = newToken();
         const outboxId = newId();
         await repository.issuePasswordSetup(verified.userId, {
-          tokenHash: hashToken(setupToken), outboxId, sealed: seal(outboxId, { recipient: verified.email, token: setupToken }),
+          tokenHash: hashToken(setupToken),
+          outboxId,
+          sealed: seal(outboxId, { recipient: verified.email, token: setupToken, intent: 'password_setup' }),
         });
       }
       return verified.outcome;

@@ -21,10 +21,17 @@ import { useFragmentToken } from '../useFragmentToken.js';
 // cuenta) y no hay operación de reenvío.
 const verifyCopy: TokenStatusCopy = {
   ...defaultTokenStatusCopy,
-  used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
+  used: {
+    ...defaultTokenStatusCopy.used,
+    title: 'Tu correo ya fue verificado',
+    badge: 'Correo verificado',
+    tone: 'success',
+    detail: 'Si ya definiste una contraseña, ingresa y completa tu perfil; si no, revisa el correo con el enlace para crearla.',
+  },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'Vuelve a registrarte con tu correo para recibir un nuevo enlace.',
+    title: 'Enlace de verificación no disponible',
+    detail: 'Este enlace ya no permite verificar el correo. Si tu correo ya fue verificado, ingresa y completa tu perfil; si no, regístrate otra vez para recibir un nuevo enlace.',
   },
 };
 
@@ -50,7 +57,7 @@ export function VerifyEmailPage() {
   return (
     <AuthShell
       asideTitle="Crea tu cuenta de donante"
-      asideDetail="Completa tu perfil con datos sintéticos para participar en la demostración."
+      asideDetail="Completa tu perfil para recibir avisos cuando coincida tu grupo y zona."
       asideContent={<StepList label="Pasos del registro" steps={registrationSteps} current={2} />}
       asideFooter={
         <Alert tone="info" title="Privacidad del enlace">

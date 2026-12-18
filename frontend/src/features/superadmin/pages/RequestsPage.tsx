@@ -16,7 +16,7 @@ export function AdminRequestsPage() {
     <>
       <PageHeader title="Solicitudes" description="Revisa solicitudes de corrección o eliminación de datos de donantes." />
       {requests.length === 0 ? (
-        <EmptyState message="No hay solicitudes" />
+        <EmptyState title="Aún no hay solicitudes" message="Las solicitudes de corrección y eliminación aparecerán aquí." />
       ) : (
         <TableScroll label="Solicitudes de corrección o eliminación">
           <table className="w-full min-w-[760px] text-left">

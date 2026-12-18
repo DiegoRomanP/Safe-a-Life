@@ -15,6 +15,7 @@ export type LogEvent =
   | 'servidor.iniciado'
   | 'worker.iniciado'
   | 'worker.ciclo'
+  | 'worker.envio'
   | 'worker.error';
 
 export interface LogEntry {

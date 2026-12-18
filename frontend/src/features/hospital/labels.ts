@@ -1,5 +1,5 @@
 import type { Tone } from '../../components/ui/tones.js';
-import type { NeedResponse, NeedStatus } from './types.js';
+import type { NeedStatus } from './types.js';
 
 export { urgencyLabel } from '../donor/labels.js';
 
@@ -19,11 +19,7 @@ export const isLiveNeed = (status: NeedStatus): boolean => status === 'activa' |
 export const validityLabel = { activa: 'Activa', invalidada: 'Invalidada', vencida: 'Vencida' } as const;
 export const deliveryLabel = { pendiente: 'Pendiente', enviada: 'Enviada', entregada: 'Entregada', fallida: 'Fallida' } as const;
 
-export const responseLabel: Record<NeedResponse['response'], string> = {
-  sin_respuesta: 'Sin respuesta',
-  rechazada: 'Rechazada',
-  confirmada: 'Confirmada',
-};
+export { responseLabel } from '../invitation/labels.js';
 
 /** Código visible a partir del identificador: «NEC-A104». */
 export function needCode(needId: string): string {

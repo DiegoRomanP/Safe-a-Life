@@ -83,7 +83,7 @@ describe('Superadmin contra el backend', () => {
     await press(button(view, 'Autorizar'));
     clearAuthSession();
     await stepUp(view);
-    expect(view.querySelector('h1')?.textContent).toBe('Iniciar sesión');
+    expect(view.querySelector('h1')?.textContent).toBe('Ingresar');
     expect(view.textContent).not.toContain('El código es incorrecto');
   });
 

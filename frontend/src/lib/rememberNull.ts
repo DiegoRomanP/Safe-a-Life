@@ -4,10 +4,18 @@
  */
 export function rememberNull<T>(load: () => Promise<T | null>): () => Promise<T | null> {
   let missing = false;
-  return async () => {
-    if (missing) return null;
-    const result = await load();
-    missing = result === null;
-    return result;
+  let pending: Promise<T | null> | null = null;
+  return () => {
+    if (missing) return Promise.resolve(null);
+    if (pending) return pending;
+    const current = (async () => {
+      const result = await load();
+      missing = result === null;
+      return result;
+    })().finally(() => {
+      if (pending === current) pending = null;
+    });
+    pending = current;
+    return current;
   };
 }

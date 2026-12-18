@@ -11,9 +11,12 @@ import { AuthCard } from '../../auth/components/AuthShell.js';
 export type InvitationActionPreview = {
   hospitalName: string;
   publicSiteName: string;
+  publicAddress: string;
   intendedAction: 'confirmar' | 'rechazar';
   expiresAt: string;
 };
+
+export const INTENT_NOTICE = 'Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.';
 
 const copy = {
   confirmar: {
@@ -81,7 +84,7 @@ export function InvitationLinkCard({ preview, onConfirm, onUnavailable }: Invita
             Puedes cambiar tu respuesta desde tu cuenta mientras la invitación siga activa.
           </p>
         </div>
-        <Alert tone="info" title="Prototipo académico">
+        <Alert tone="info" title="Verificación hospitalaria">
           La respuesta expresa solo tu intención. El hospital verificará tu identidad, grupo y elegibilidad.
         </Alert>
         <div>
@@ -105,11 +108,14 @@ export function InvitationLinkCard({ preview, onConfirm, onUnavailable }: Invita
       </div>
       <hr className="border-line" />
       <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-[120px_minmax(0,1fr)]">
+        <dt className="text-sm font-semibold text-muted">Dirección</dt>
+        <dd className="break-words text-ink">{preview.publicAddress}</dd>
         <dt className="text-sm font-semibold text-muted">Plazo</dt>
         <dd className="text-ink">{formatDateTime(preview.expiresAt)}</dd>
       </dl>
       <Alert tone="info" title="Antes de responder">
-        {text.note}
+        <p>{text.note}</p>
+        <p>{INTENT_NOTICE}</p>
       </Alert>
       <div aria-live="assertive" className="live-slot">
         {failed && (

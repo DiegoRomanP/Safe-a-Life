@@ -3,7 +3,7 @@ begin;
 truncate app.invitation_response_history, app.invitations, app.invitation_batches, app.email_outbox, app.needs, app.sites, app.assisted_signups,
   app.idempotency_records, app.correction_requests, app.session_barriers, app.admitted_sessions, app.donor_profiles, app.hospital_memberships, app.hospitals, app.user_accounts cascade;
 
-select plan(148);
+select plan(149);
 
 -- Ayudas ---------------------------------------------------------------------------------------------------------
 create function pg_temp.u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -306,7 +306,8 @@ select is(api.get_invitation_action_preview(pg_temp.ch('n1', 1)) ->> 'kind', 'un
 select pg_temp.login(pg_temp.u(4), 'aal1');
 select is(api.get_invitation_action_preview('no-es-un-hash') ->> 'kind', 'invalid', 'vista previa: hash mal formado');
 select is(api.get_invitation_action_preview(repeat('f', 64)) ->> 'kind', 'not_found', 'vista previa: hash desconocido');
-select is(api.get_invitation_action_preview(pg_temp.ch('n1', 1)) - 'expiresAt', '{"kind": "ok", "hospitalName": "Hospital Lotes A", "publicSiteName": "Sede Lotes A", "intendedAction": "confirmar"}'::jsonb, 'vista previa del token de confirmar');
+select is(api.get_invitation_action_preview(pg_temp.ch('n1', 1)) - 'expiresAt', '{"kind": "ok", "hospitalName": "Hospital Lotes A", "publicSiteName": "Sede Lotes A", "publicAddress": "Cercado de Lima", "intendedAction": "confirmar"}'::jsonb, 'vista previa del token de confirmar');
+select ok(not (api.get_invitation_action_preview(pg_temp.ch('n1', 1)) ?| array['coordinates', 'latitude', 'longitude']), 'la vista previa no expone coordenadas');
 select is(api.get_invitation_action_preview(pg_temp.rh('n1', 1)) ->> 'intendedAction', 'rechazar', 'la acción la fija la columna que coincide');
 select is(api.get_invitation_action_preview(pg_temp.ch('n1', 1)) ->> 'expiresAt', pg_temp.q('select app.iso(expires_at) from app.needs where need_id = ''' || pg_temp.nid(1) || ''''), 'el plazo es el de la necesidad');
 

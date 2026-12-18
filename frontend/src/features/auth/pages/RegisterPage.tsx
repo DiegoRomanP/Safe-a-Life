@@ -64,7 +64,7 @@ export function RegisterPage() {
   return (
     <AuthShell
       asideTitle="Crea tu cuenta de donante"
-      asideDetail="Completa tu perfil con datos sintéticos para participar en la demostración."
+      asideDetail="Completa tu perfil para recibir avisos cuando coincida tu grupo y zona."
       asideContent={<StepList label="Pasos del registro" steps={registrationSteps} current={1} />}
     >
       {sent ? (
@@ -81,8 +81,8 @@ export function RegisterPage() {
               correo no deseado.
             </p>
           </div>
-          <Alert tone="info" title="Prototipo académico">
-            Usa solo correos sintéticos.
+          <Alert tone="info" title="Privacidad del enlace">
+            El enlace de verificación es personal y de un solo uso.
             {import.meta.env.DEV && ' En desarrollo los mensajes llegan al buzón local del equipo.'}
           </Alert>
           <DevMailboxLink />
@@ -100,7 +100,7 @@ export function RegisterPage() {
               Cuenta y correo
             </h1>
             <p className="text-muted">
-              Registra una cuenta de demostración para recibir invitaciones de hospitales autorizados.
+              Registra tu cuenta para recibir invitaciones de hospitales autorizados.
             </p>
           </div>
           <div aria-live="polite" className="live-slot">
@@ -125,7 +125,7 @@ export function RegisterPage() {
                   />
                 )}
               </Field>
-              <Field label="Contraseña de demostración" hint={PASSWORD_HINT} error={errors.password}>
+              <Field label="Contraseña" hint={PASSWORD_HINT} error={errors.password}>
                 {(control) => (
                   <Input
                     {...control}
@@ -138,7 +138,7 @@ export function RegisterPage() {
                 )}
               </Field>
             </div>
-            <Alert tone="info" title="Uso exclusivamente académico">
+            <Alert tone="info" title="Activación de la cuenta">
               La cuenta solo se activará cuando el correo esté verificado y el perfil obligatorio esté completo.
             </Alert>
             <div className="flex flex-wrap justify-between gap-3">

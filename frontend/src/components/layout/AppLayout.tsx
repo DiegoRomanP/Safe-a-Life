@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Badge } from '../ui/Badge.js';
 import { cx } from '../ui/cx.js';
 import { Brand } from './Brand.js';
 import { useSignOut } from './useSignOut.js';
@@ -60,7 +59,6 @@ export function AppLayout({ navLabel, navItems, accountTitle, accountRole, initi
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-7">
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-6">
           <Brand />
-          <Badge tone="brand" className="order-last sm:order-none">Prototipo académico</Badge>
         </div>
         <div className="flex items-center gap-4">
           <div className="sr-only text-right sm:not-sr-only">

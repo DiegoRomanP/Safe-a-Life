@@ -1,5 +1,4 @@
 import { Brand } from '../../../components/layout/Brand.js';
-import { Badge } from '../../../components/ui/Badge.js';
 import { Button } from '../../../components/ui/Button.js';
 import { LinkButton } from '../../../components/ui/LinkButton.js';
 import { useFragmentToken } from '../../auth/useFragmentToken.js';
@@ -15,7 +14,6 @@ export function NotFoundPage() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-10">
         <Brand />
-        <Badge tone="brand">Prototipo académico</Badge>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pb-12">
         <section className="flex w-full max-w-[720px] flex-col items-center gap-5 rounded-2xl border border-line bg-surface px-6 py-12 text-center sm:px-12">

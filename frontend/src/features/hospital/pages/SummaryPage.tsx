@@ -39,7 +39,7 @@ export function SummaryPage() {
           Necesidades que requieren atención
         </h2>
         {attention.length === 0 ? (
-          <EmptyState message="No hay necesidades activas ni borradores" detail="Crea una necesidad para empezar." />
+          <EmptyState title="No hay necesidades para atender" message="No hay necesidades activas ni borradores" detail="Crea una necesidad para empezar." />
         ) : (
           <NeedsTable needs={attention} caption="Necesidades activas y borradores" />
         )}

@@ -399,8 +399,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambia la respuesta propia mientras la necesidad no sea terminal
-         * @description Solo cambia la respuesta del donante autenticado. Conserva historial y no crea un nuevo lote; el hospital pierde los campos identificables cuando el estado vigente pasa a rechazada.
+         * Registra o cambia la respuesta propia mientras la invitación esté activa
+         * @description Permite al donante autenticado responder por primera vez o cambiar su respuesta mientras la invitación siga activa y la necesidad no sea terminal. Conserva historial y no crea un nuevo lote; el hospital pierde los campos identificables cuando el estado vigente pasa a rechazada.
          */
         patch: operations["changeOwnInvitationResponse"];
         trace?: never;
@@ -1252,6 +1252,7 @@ export interface components {
             invitationId: string;
             hospitalName: string;
             publicSiteName: string;
+            publicAddress: string;
             requiredBloodType: components["schemas"]["BloodType"];
             urgency: components["schemas"]["Urgency"];
             instructions: string;
@@ -1275,6 +1276,7 @@ export interface components {
          *             "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f",
          *             "hospitalName": "Hospital Demo",
          *             "publicSiteName": "Sede Centro",
+         *             "publicAddress": "Lima Metropolitana",
          *             "requiredBloodType": "O_POS",
          *             "urgency": "Urgente",
          *             "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.",
@@ -1300,6 +1302,7 @@ export interface components {
             data: {
                 hospitalName: string;
                 publicSiteName: string;
+                publicAddress: string;
                 /** @enum {string} */
                 intendedAction: "confirmar" | "rechazar";
                 /** Format: date-time */
@@ -1763,6 +1766,7 @@ export interface components {
          *           "invitationId": "76eb9a7c-484f-4478-9a6f-01a21710ce8f",
          *           "hospitalName": "Hospital Demo",
          *           "publicSiteName": "Sede Centro",
+         *           "publicAddress": "Lima Metropolitana",
          *           "requiredBloodType": "O_POS",
          *           "urgency": "Urgente",
          *           "instructions": "Presenta este código al personal del hospital; el equipo médico verificará elegibilidad.",
@@ -3802,6 +3806,7 @@ export interface operations {
                      *       "data": {
                      *         "hospitalName": "Hospital Demo",
                      *         "publicSiteName": "Sede Centro",
+                     *         "publicAddress": "Lima Metropolitana",
                      *         "intendedAction": "confirmar",
                      *         "expiresAt": "2026-10-02T18:00:00Z"
                      *       }

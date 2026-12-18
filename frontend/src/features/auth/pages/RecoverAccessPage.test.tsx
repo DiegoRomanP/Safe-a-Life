@@ -67,12 +67,20 @@ describe('AUTH-04 Completar recuperación', () => {
     expect(view.innerHTML).not.toContain(TOKEN);
   });
 
-  it('el enlace vencido pide uno nuevo de recuperación, no al hospital', () => {
+  it('el enlace no vigente explica cómo recuperar el acceso, sin mencionar al hospital', () => {
     const view = renderRoute(`/restablecer-contrasena#${TOKEN}`);
     click(view.querySelector('input[value="expired"]'));
-    expect(view.textContent).toContain('Solicita un nuevo enlace de recuperación para continuar.');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace para restablecer la contraseña no disponible');
+    expect(view.textContent).toContain('Si ya cambiaste tu contraseña, ingresa con ella; si no, solicita otro enlace.');
     expect(view.textContent).not.toContain('hospital');
     expect(view.textContent).toContain('No vigente');
+  });
+
+  it('si el enlace ya se usó, distingue la contraseña cambiada y ofrece ingresar', () => {
+    const view = renderRoute(`/restablecer-contrasena#${TOKEN}`);
+    click(view.querySelector('input[value="used"]'));
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace para restablecer la contraseña ya utilizado');
+    expect(view.textContent).toContain('Este enlace ya se usó. Si ya cambiaste tu contraseña, ingresa con ella; si no, solicita otro enlace.');
   });
 
   function stubReply(status: number, requests: Array<{ url: string; init?: RequestInit }> = []) {
@@ -112,9 +120,9 @@ describe('AUTH-04 Completar recuperación', () => {
     type(view.querySelector('input[type="password"]'), 'clave-de-demo-larga');
     click(view.querySelector('button[type="submit"]'));
     await settle();
-    expect(view.textContent).toContain('Solicita un nuevo enlace de recuperación para continuar.');
+    expect(view.textContent).toContain('Este enlace ya no permite continuar. Si ya cambiaste tu contraseña, ingresa con ella; si no, solicita otro enlace.');
     // H-08: el backend no distingue usado de vencido; el texto cubre los dos casos.
-    expect(view.querySelector('h1')?.textContent).toBe('Enlace usado o vencido');
+    expect(view.querySelector('h1')?.textContent).toBe('Enlace para restablecer la contraseña no disponible');
     expect(view.textContent).toContain('Si ya cambiaste tu contraseña');
   });
 

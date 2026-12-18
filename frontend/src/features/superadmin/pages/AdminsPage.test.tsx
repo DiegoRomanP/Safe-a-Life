@@ -44,7 +44,7 @@ describe('SA-04 Administradores y membresías', () => {
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Administradores y membresías');
     const headers = [...view.querySelectorAll('thead th')].map((th) => th.textContent);
-    expect(headers).toEqual(['Correo (pista)', 'Hospital', 'Estado', 'Acciones']);
+    expect(headers).toEqual(['Correo (referencia parcial)', 'Hospital', 'Estado', 'Acciones']);
     expect(view.querySelector('tbody')?.textContent).toContain('a***@example.test');
   });
 
@@ -53,7 +53,7 @@ describe('SA-04 Administradores y membresías', () => {
     await settle();
     await press(button(view, 'Enviar invitación'));
     expect(view.textContent).toContain('Ingresa el correo de la persona.');
-    type(control(view, 'Correo'), 'nueva.admin@example.test');
+    type(control(view, 'Correo electrónico'), 'nueva.admin@example.test');
     choose(control(view, 'Hospital'), 'a1c1d2e3-0001-4f5a-8b6c-7d8e9f0a1b11');
     await press(button(view, 'Enviar invitación'));
     await stepUp(view);

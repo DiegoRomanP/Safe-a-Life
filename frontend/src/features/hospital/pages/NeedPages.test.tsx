@@ -32,12 +32,13 @@ function fillNeed(view: HTMLElement) {
 }
 
 describe('HOS-02 Crear necesidad', () => {
-  it('el componente es fijo y muestra los recordatorios de Penpot', async () => {
+  it('el componente es fijo y muestra los recordatorios de Penpot y la nota sobre borradores', async () => {
     const view = renderRoute('/hospital/necesidades/nueva');
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Crear necesidad');
     expect((control(view, 'Componente') as HTMLInputElement).readOnly).toBe(true);
     expect(view.textContent).toContain('Expresa intenciones de asistir, no unidades de sangre.');
+    expect(view.textContent).toContain('Guardar borrador guarda una necesidad completa sin publicarla; no se puede editar después.');
   });
 
   it('valida los obligatorios y los rangos del contrato, y enfoca el primero', async () => {
@@ -124,12 +125,34 @@ describe('Lotes de invitación (reales)', () => {
     expect(view.querySelector(`a[href="/hospital/necesidades/${B087}/respuestas"]`)).not.toBeNull();
   });
 
-  it('sin lotes muestra el estado vacío y permite solicitar uno', async () => {
+  it('solicitar lote pide confirmación, no dispara POST sin confirmar y devuelve el foco al volver', async () => {
+    const view = renderRoute(`/hospital/necesidades/${B087}/lotes`);
+    await settle();
+    await press(button(view, 'Solicitar lote'));
+    expect(document.activeElement).toBe(button(view, 'Sí, solicitar lote'));
+    expect(view.textContent).toContain('correos');
+    expect(api().calls.some((call) => call.startsWith('POST'))).toBe(false);
+
+    await press(button(view, 'Volver'));
+    expect(document.activeElement).toBe(button(view, 'Solicitar lote'));
+    expect(api().calls.some((call) => call.startsWith('POST'))).toBe(false);
+
+    await press(button(view, 'Solicitar lote'));
+    act(() => {
+      button(view, 'Sí, solicitar lote')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(button(view, 'Solicitar lote'));
+    expect(api().calls.some((call) => call.startsWith('POST'))).toBe(false);
+  });
+
+  it('sin lotes muestra el estado vacío y permite solicitar uno al confirmar', async () => {
     const view = renderRoute(`/hospital/necesidades/${B087}/lotes`);
     await settle();
     expect(view.querySelector('h1')?.textContent).toBe('Lotes de invitación');
+    expect(view.textContent).toContain('Aún no hay lotes de invitación');
     expect(view.textContent).toContain('Todavía no hay lotes');
     await press(button(view, 'Solicitar lote'));
+    await press(button(view, 'Sí, solicitar lote'));
     await settle();
     expect(api().calls).toContain(`POST /hospitals/me/needs/${B087}/invitation-batches`);
     expect(api().bodies[`POST /hospitals/me/needs/${B087}/invitation-batches`]).toBeUndefined();
@@ -144,10 +167,22 @@ describe('Lotes de invitación (reales)', () => {
     const view = renderRoute(`/hospital/necesidades/${B087}/lotes`);
     await settle();
     await press(button(view, 'Solicitar lote'));
+    await press(button(view, 'Sí, solicitar lote'));
     await settle();
-    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('No había donantes compatibles disponibles');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('No se envió ningún correo. Crea una necesidad nueva con un radio mayor o prueba más tarde.');
     // H-18: un lote vacío no es un éxito.
     expect(view.querySelector('[aria-live="polite"]')?.textContent).not.toContain('Acción completada');
+  });
+
+  it('un único correo en cola se muestra en singular al solicitar el lote', async () => {
+    api().nextBatchSize = 1;
+    const view = renderRoute(`/hospital/necesidades/${B087}/lotes`);
+    await settle();
+    await press(button(view, 'Solicitar lote'));
+    await press(button(view, 'Sí, solicitar lote'));
+    await settle();
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Lote creado: 1 invitación');
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('1 correo en cola de envío.');
   });
 
   it('una necesidad que no está activa no admite lotes', async () => {
@@ -155,6 +190,7 @@ describe('Lotes de invitación (reales)', () => {
     await settle();
     expect(view.textContent).toContain('Solo una necesidad activa admite nuevos lotes');
     await press(button(view, 'Solicitar lote'));
+    expect(button(view, 'Sí, solicitar lote')).toBeNull();
     expect(api().calls.filter((call) => call.startsWith('POST'))).toEqual([]);
   });
 
@@ -163,6 +199,7 @@ describe('Lotes de invitación (reales)', () => {
     await settle();
     api().writeStatus = 409;
     await press(button(view, 'Solicitar lote'));
+    await press(button(view, 'Sí, solicitar lote'));
     await settle();
     expect(view.querySelector('main [role="alert"]')?.textContent).toContain('no se guardó');
   });
@@ -181,8 +218,12 @@ describe('Respuestas (reales)', () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('Persona Confirmada');
     expect(rows[0]).toContain('Grupo declarado');
+    expect(rows[0]).toContain('Intención confirmada');
     expect(rows[1]).toContain('MNPQRSTVWX');
+    expect(rows[1]).toContain('Sin respuesta');
     expect(rows[1]).not.toMatch(/Grupo|@/);
+    expect(rows[2]).toContain('No podrá asistir');
+    expect(rows[2]).not.toMatch(/Grupo|@/);
     expect(view.textContent).toContain('1 intención confirmada');
     expect(view.textContent).toContain('no confirma aptitud');
   });
@@ -190,6 +231,7 @@ describe('Respuestas (reales)', () => {
   it('sin invitaciones muestra el estado vacío', async () => {
     const view = renderRoute(`/hospital/necesidades/${B087}/respuestas`);
     await settle();
+    expect(view.textContent).toContain('Aún no hay respuestas');
     expect(view.textContent).toContain('Todavía no hay invitaciones');
   });
 

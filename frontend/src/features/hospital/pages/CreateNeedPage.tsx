@@ -31,7 +31,7 @@ function rangeError(value: string, min: number, max: number, unit: string): stri
 const reminders = [
   { term: 'Meta', detail: 'Expresa intenciones de asistir, no unidades de sangre.' },
   { term: 'Urgencia', detail: 'No amplía el radio ni cambia a quién se invita.' },
-  { term: 'Preselección', detail: 'La matriz es académica y no determina elegibilidad.' },
+  { term: 'Preselección', detail: 'La compatibilidad es referencial y no determina elegibilidad médica.' },
   { term: 'Datos', detail: 'No incluyas pacientes, diagnósticos ni historias clínicas.' },
 ];
 
@@ -104,7 +104,7 @@ export function CreateNeedPage() {
           <ActionError />
           <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
             <div className="grid gap-6 md:grid-cols-2">
-              <Field label="Componente" hint="El componente es fijo para este prototipo.">
+              <Field label="Componente" hint="Actualmente disponible solo para glóbulos rojos (RBC).">
                 {(control) => <Input {...control} readOnly value="Glóbulos rojos (RBC)" />}
               </Field>
               <Field label="Grupo requerido" hint="Grupo que necesita el paciente. La preselección busca donantes compatibles según el grupo declarado por cada persona." error={errors.bloodType} required>
@@ -178,13 +178,18 @@ export function CreateNeedPage() {
                 {hoursValid ? `Vence: ${formatDateTime(new Date(openedAt + Number(hours) * 3_600_000).toISOString())}` : ''}
               </p>
             </div>
-            <div className="flex flex-wrap justify-end gap-3">
-              <Button type="submit" name="modo" value="borrador" variant="secondary">
-                Guardar borrador
-              </Button>
-              <Button type="submit" name="modo" value="activar">
-                Publicar e invitar
-              </Button>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button type="submit" name="modo" value="borrador" variant="secondary" aria-describedby="borrador-nota">
+                  Guardar borrador
+                </Button>
+                <Button type="submit" name="modo" value="activar">
+                  Publicar e invitar
+                </Button>
+              </div>
+              <p id="borrador-nota" className="text-sm text-muted sm:text-right">
+                Guardar borrador guarda una necesidad completa sin publicarla; no se puede editar después.
+              </p>
             </div>
           </form>
         </Card>

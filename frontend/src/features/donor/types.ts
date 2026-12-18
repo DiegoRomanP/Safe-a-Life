@@ -8,6 +8,7 @@ export type DonorInvitation = {
   invitationId: string;
   hospitalName: string;
   publicSiteName: string;
+  publicAddress: string;
   requiredBloodType: BloodType;
   urgency: 'Normal' | 'Urgente' | 'Critica';
   instructions: string;

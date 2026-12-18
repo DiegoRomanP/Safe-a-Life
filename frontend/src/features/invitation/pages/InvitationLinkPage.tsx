@@ -17,10 +17,17 @@ import { InvitationLinkCard, type InvitationActionPreview } from '../components/
 // El backend no distingue por qué un enlace ya no sirve (404 desconocido, 410 gastado, cerrado, vencido o con la meta alcanzada).
 const linkCopy: TokenStatusCopy = {
   ...defaultTokenStatusCopy,
-  used: { ...defaultTokenStatusCopy.used, badge: 'No disponible', detail: 'Este enlace ya no admite respuestas: ya se usó o la convocatoria terminó. Ingresa para ver tu invitación.' },
+  used: {
+    ...defaultTokenStatusCopy.used,
+    title: 'Invitación no disponible',
+    badge: 'No disponible',
+    detail: 'Este enlace de invitación ya no admite respuestas. Si ya respondiste, ingresa para consultar su estado; si no, consulta con el hospital si puede enviarte otra invitación.',
+  },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'La invitación ya no admite respuestas. No necesitas hacer nada más.',
+    title: 'Invitación no disponible',
+    badge: 'No disponible',
+    detail: 'La invitación ya no admite respuestas desde este enlace. Ingresa para consultar su estado o consulta con el hospital si puede enviarte otra invitación.',
   },
 };
 

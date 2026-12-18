@@ -14,6 +14,12 @@ export interface WorkerLoopDependencies {
   readonly log: (event: 'worker.ciclo' | 'worker.error', code: string, durationMs: number) => void;
 }
 
+function cycleCode(summary: Awaited<ReturnType<OutboxProcessor['runOnce']>>): string {
+  if (summary.claimed === 0) return 'SIN_TRABAJO';
+  if (summary.failed === 0 && summary.retried === 0 && summary.skipped === 0) return 'OK';
+  return summary.sent > 0 ? 'PARCIAL' : 'CON_FALLOS';
+}
+
 /**
  * Bucle del worker. `tick` es una iteración (probable sin temporizadores); `start`/`stop` la repiten sin solaparse.
  * Un fallo de un ciclo se registra por código y el bucle continúa en el siguiente.
@@ -37,7 +43,7 @@ export function createWorkerLoop({ processor, gateway, pollMs, expireEveryMs = 6
         lastMaintenance = started;
         await maintenance.run();
       }
-      log('worker.ciclo', summary.claimed > 0 ? 'OK' : 'SIN_TRABAJO', now() - started);
+      log('worker.ciclo', cycleCode(summary), now() - started);
     } catch {
       log('worker.error', 'INTERNAL_ERROR', now() - started);
     }

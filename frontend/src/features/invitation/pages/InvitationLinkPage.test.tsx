@@ -9,7 +9,7 @@ setupRender();
 
 // Token sintético armado en código para que gitleaks no lo marque.
 const TOKEN = 'tok_sintetico_'.padEnd(45, 'x');
-const PREVIEW = { hospitalName: 'Hospital Nacional Central', publicSiteName: 'Sede San Borja', intendedAction: 'confirmar', expiresAt: '2026-09-24T23:00:00Z' };
+const PREVIEW = { hospitalName: 'Hospital Nacional Central', publicSiteName: 'Sede San Borja', publicAddress: 'Av. Ejemplo 120', intendedAction: 'confirmar', expiresAt: '2026-09-24T23:00:00Z' };
 
 const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 
@@ -43,7 +43,9 @@ describe('LINK-01 desde el correo', () => {
     expect(stub.calls).toEqual(['GET /invitation-actions/<token>']);
     expect(view.querySelector('h1')?.textContent).toBe('¿Deseas registrar tu intención de asistir?');
     expect(view.textContent).toContain('Enlace seguro · un solo uso');
+    expect(view.textContent).toContain('Av. Ejemplo 120');
     expect(view.textContent).toContain('24 sep 2026, 18:00 · Lima, UTC−5');
+    expect(view.textContent).toContain('Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.');
     expect(view.innerHTML).not.toContain(TOKEN);
     expect([...view.querySelectorAll('main section button')].map((b) => b.textContent)).toEqual(['Confirmar intención de asistir']);
   });
@@ -51,7 +53,31 @@ describe('LINK-01 desde el correo', () => {
   it('solo muestra los campos de la vista previa del contrato', async () => {
     const view = renderRoute(`/invitaciones#${TOKEN}`);
     await settle();
-    expect([...view.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Plazo']);
+    expect([...view.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Dirección', 'Plazo']);
+    expect([...view.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual(['Av. Ejemplo 120', '24 sep 2026, 18:00 · Lima, UTC−5']);
+  });
+
+  it.each([
+    ['sin publicAddress', { hospitalName: PREVIEW.hospitalName, publicSiteName: PREVIEW.publicSiteName, intendedAction: PREVIEW.intendedAction, expiresAt: PREVIEW.expiresAt }],
+    ['con publicAddress vacío', { ...PREVIEW, publicAddress: '' }],
+    ['con publicAddress en blanco', { ...PREVIEW, publicAddress: '   ' }],
+    ['con publicAddress mayor a 240 caracteres', { ...PREVIEW, publicAddress: 'a'.repeat(241) }],
+  ])('rechaza una vista previa inválida %s', async (_label, invalidPreview) => {
+    stub.preview = () => reply(200, { data: invalidPreview });
+    const view = renderRoute(`/invitaciones#${TOKEN}`);
+    await settle();
+    expect(view.querySelector('[role="alert"]')?.textContent).toContain('No pudimos abrir la invitación');
+    expect(view.textContent).not.toContain('Hospital Nacional Central');
+  });
+
+  it('no muestra coordenadas ni distancia aunque lleguen campos adicionales en la vista previa', async () => {
+    stub.preview = () => reply(200, { data: { ...PREVIEW, coordinates: { latitude: -12.091, longitude: -77.001 }, distanceKm: 1.5 } });
+    const view = renderRoute(`/invitaciones#${TOKEN}`);
+    await settle();
+    expect(view.textContent).toContain('Av. Ejemplo 120');
+    expect(view.textContent).not.toContain('-12.091');
+    expect(view.textContent).not.toContain('-77.001');
+    expect(view.textContent).not.toContain('1.5');
   });
 
   it('al responder envía una sola vez con clave de idempotencia, enfoca el resultado y ofrece ingresar', async () => {
@@ -70,7 +96,7 @@ describe('LINK-01 desde el correo', () => {
     const view = render(
       <MemoryRouter>
         <InvitationLinkCard
-          preview={{ hospitalName: 'Hospital Demo', publicSiteName: 'Sede Demo', intendedAction: 'rechazar', expiresAt: '2026-09-24T23:00:00Z' }}
+          preview={{ hospitalName: 'Hospital Demo', publicSiteName: 'Sede Demo', publicAddress: 'Av. Demo 100', intendedAction: 'rechazar', expiresAt: '2026-09-24T23:00:00Z' }}
           onConfirm={async () => 'ok'}
           onUnavailable={() => undefined}
         />
@@ -78,7 +104,7 @@ describe('LINK-01 desde el correo', () => {
     );
     expect(view.querySelector('h1')?.textContent).toBe('¿Confirmas que no podrás asistir?');
     expect(view.querySelector('button')?.textContent).toBe('Confirmar que no podré asistir');
-    expect(view.textContent).not.toContain('intención de asistir');
+    expect(view.textContent).toContain('Confirmar significa que tienes la intención de asistir; no es una cita médica ni garantiza una donación.');
   });
 
   it('un enlace desconocido (404) se muestra como no disponible', async () => {

@@ -64,7 +64,7 @@ export function TasksPage() {
           Prioridad de revisión
         </h2>
         {sorted.length === 0 ? (
-          <EmptyState message="No hay tareas pendientes" detail="Cuando aparezca una, la verás aquí." />
+          <EmptyState title="Aún no hay tareas pendientes" message="Cuando aparezca una, la verás aquí." />
         ) : (
           <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface px-6">
             {sorted.map((task) => {

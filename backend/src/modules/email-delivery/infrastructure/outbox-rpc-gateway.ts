@@ -7,7 +7,7 @@ import { EMAIL_KINDS } from '../templates/index.js';
 
 export function parseClaimed(value: unknown): ClaimedMessage {
   const row = closedRecord(value, ['outboxId', 'kind', 'sealedPayload', 'attemptNo', 'idempotencyKey', 'notAfter', 'recipient'], ['display']);
-  const display = row.display === undefined ? undefined : closedRecord(row.display, ['hospitalName', 'sitePublicName']);
+  const display = row.display === undefined ? undefined : closedRecord(row.display, ['hospitalName', 'sitePublicName', 'publicAddress']);
   return Object.freeze({
     outboxId: asString(row.outboxId),
     kind: oneOf(row.kind, EMAIL_KINDS),
@@ -16,7 +16,13 @@ export function parseClaimed(value: unknown): ClaimedMessage {
     idempotencyKey: asString(row.idempotencyKey),
     notAfter: asString(row.notAfter),
     recipient: asNullableString(row.recipient),
-    ...(display ? { display: Object.freeze({ hospitalName: asString(display.hospitalName), sitePublicName: asString(display.sitePublicName) }) } : {}),
+    ...(display ? {
+      display: Object.freeze({
+        hospitalName: asString(display.hospitalName),
+        sitePublicName: asString(display.sitePublicName),
+        publicAddress: asString(display.publicAddress),
+      }),
+    } : {}),
   });
 }
 

@@ -188,4 +188,52 @@ describe('contrato real ratificado', () => {
     expect(categoryOf(() => create.parseBody({ hospitalId: 'x' }))).toBe('shape');
     expect(create.parseParams({})).toEqual({});
   });
+
+  it('valida publicAddress obligatorio (1..240) y rechaza coordenadas en invitaciones y vista previa', () => {
+    const preview = compileOperation('getInvitationActionPreview');
+    const listOwn = compileOperation('listOwnInvitations');
+    const getOwn = compileOperation('getOwnInvitation');
+    const item = {
+      invitationId: '76eb9a7c-484f-4478-9a6f-01a21710ce8f',
+      hospitalName: 'Hospital Demo',
+      publicSiteName: 'Sede Centro',
+      publicAddress: 'Lima Metropolitana',
+      requiredBloodType: 'O_POS',
+      urgency: 'Urgente',
+      instructions: 'Instrucciones públicas.',
+      expiresAt: '2026-10-02T18:00:00Z',
+      validity: 'activa',
+      delivery: 'entregada',
+      response: 'sin_respuesta',
+    };
+    const previewPayload = {
+      data: {
+        hospitalName: 'Hospital Demo',
+        publicSiteName: 'Sede Centro',
+        publicAddress: 'Lima Metropolitana',
+        intendedAction: 'confirmar',
+        expiresAt: '2026-10-02T18:00:00Z',
+      },
+    };
+
+    expect(preview.assertSuccess(previewPayload)).toEqual(previewPayload);
+    expect(listOwn.assertSuccess({ data: { items: [item], pagination: { nextCursor: null } } })).toBeDefined();
+    expect(getOwn.assertSuccess({ data: { invitation: item, instructions: item.instructions } })).toBeDefined();
+
+    expect(categoryOf(() => preview.assertSuccess({
+      data: { ...previewPayload.data, publicAddress: '' },
+    }))).toBe('output');
+    expect(categoryOf(() => preview.assertSuccess({
+      data: { ...previewPayload.data, publicAddress: 'a'.repeat(241) },
+    }))).toBe('output');
+    expect(categoryOf(() => preview.assertSuccess({
+      data: { ...previewPayload.data, coordinates: { latitude: -12.04, longitude: -77.04 } },
+    }))).toBe('output');
+    expect(categoryOf(() => listOwn.assertSuccess({
+      data: { items: [{ ...item, publicAddress: undefined }], pagination: { nextCursor: null } },
+    }))).toBe('output');
+    expect(categoryOf(() => getOwn.assertSuccess({
+      data: { invitation: { ...item, coordinates: { latitude: -12.04, longitude: -77.04 } }, instructions: item.instructions },
+    }))).toBe('output');
+  });
 });

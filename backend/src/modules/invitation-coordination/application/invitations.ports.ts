@@ -36,11 +36,13 @@ export type NeedCoverage = Readonly<{
   rings: readonly CoverageRing[]; cells: readonly CoverageCell[];
 }>;
 
-export type ActionPreview = Readonly<{ hospitalName: string; publicSiteName: string; intendedAction: 'confirmar' | 'rechazar'; expiresAt: string }>;
+export type ActionPreview = Readonly<{
+  hospitalName: string; publicSiteName: string; publicAddress: string; intendedAction: 'confirmar' | 'rechazar'; expiresAt: string;
+}>;
 export type InvitationResponseResult = Readonly<{ response: 'confirmada' | 'rechazada'; recordedAt: string; needStatus: NeedStatus }>;
 
 export type InvitationItem = Readonly<{
-  invitationId: string; hospitalName: string; publicSiteName: string; requiredBloodType: NeedBloodType; urgency: NeedUrgency;
+  invitationId: string; hospitalName: string; publicSiteName: string; publicAddress: string; requiredBloodType: NeedBloodType; urgency: NeedUrgency;
   instructions: string; expiresAt: string; validity: InvitationValidity; delivery: InvitationDelivery; response: InvitationResponse;
 }>;
 export type OwnInvitationDetail = Readonly<{ invitation: InvitationItem; instructions: string }>;

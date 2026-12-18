@@ -63,8 +63,8 @@ export function RequestsPage() {
 function RequestList({ requests }: { requests: CorrectionRequest[] }) {
   return requests.length === 0 ? (
     <EmptyState
-      message="No tienes solicitudes"
-      detail="Cuando pidas corregir o eliminar tus datos, verás aquí su estado."
+      title="Aún no has enviado solicitudes"
+      message="Cuando pidas corregir o eliminar tus datos, verás aquí su estado."
     />
   ) : (
     <TableScroll label="Solicitudes de corrección o eliminación">

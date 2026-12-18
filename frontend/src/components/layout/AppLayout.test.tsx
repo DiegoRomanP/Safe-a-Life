@@ -57,10 +57,11 @@ describe('AppLayout', () => {
     ]);
   });
 
-  it('muestra la cuenta y la etiqueta académica', () => {
+  it('muestra la cuenta en la cabecera sin etiquetas de prototipo', () => {
     const { view } = mount('/area/uno');
-    expect(view.querySelector('header')?.textContent).toContain('Prototipo académico');
-    expect(view.querySelector('header')?.textContent).toContain('Cuenta personal');
+    const header = view.querySelector('header')?.textContent ?? '';
+    expect(header).not.toContain('Prototipo académico');
+    expect(header).toContain('Cuenta personal');
   });
 
   // H-25: a 375 px «Cerrar sesión» le quitaba sitio a las pestañas; en móvil va en la cabecera y en lg en el rail.

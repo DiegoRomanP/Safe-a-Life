@@ -16,10 +16,17 @@ import { useFragmentToken } from '../useFragmentToken.js';
 // El enlace vencido se renueva desde la cuenta, no con el hospital.
 const changeCopy: TokenStatusCopy = {
   ...defaultTokenStatusCopy,
-  used: { ...defaultTokenStatusCopy.used, badge: 'Usado' },
+  used: {
+    ...defaultTokenStatusCopy.used,
+    title: 'El cambio de correo ya fue confirmado',
+    badge: 'Correo actualizado',
+    tone: 'success',
+    detail: 'El cambio de correo ya se confirmó. Ingresa con tu nuevo correo.',
+  },
   expired: {
     ...defaultTokenStatusCopy.expired,
-    detail: 'Crea una nueva solicitud de cambio de correo desde tu cuenta.',
+    title: 'Enlace de cambio de correo no disponible',
+    detail: 'Este enlace ya no permite continuar. Si ya confirmaste el cambio, ingresa con el nuevo correo; si no, ingresa a tu cuenta y solicita un nuevo cambio.',
   },
 };
 

@@ -5,7 +5,7 @@ import type { apiRequest } from './http.js';
 export type Rec = Record<string, unknown>;
 export const malformed = (): never => { throw new ApiError('red'); };
 export const rec = (value: unknown): Rec => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Rec) : malformed());
-export const str = (value: unknown, max = 1000): string => (typeof value === 'string' && value.length <= max ? value : malformed());
+export const str = (value: unknown, max = 1000, min = 0): string => (typeof value === 'string' && value.trim().length >= min && value.length <= max ? value : malformed());
 export const bool = (value: unknown): boolean => (typeof value === 'boolean' ? value : malformed());
 export const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : malformed());
 export const int = (value: unknown, min: number, max: number): number => {

@@ -24,14 +24,14 @@ export function InvitationsPage() {
       {onboarded && (
         <SuccessNotice
           message="Perfil completo"
-          detail="Hospitales autorizados podrán considerarte en una preselección académica."
+          detail="Hospitales autorizados podrán contactarte cuando haya una necesidad compatible cercana."
         />
       )}
       <PageHeader
         title="Mis invitaciones"
         description="Consulta solicitudes de hospitales autorizados y administra tu respuesta."
       />
-      <Alert tone="info" title="Preselección académica">
+      <Alert tone="info" title="Sobre la preselección">
         Tu grupo declarado se usa solo para preselección. El hospital debe verificar identidad, grupo y
         elegibilidad mediante sus procesos.
       </Alert>
@@ -70,6 +70,7 @@ function InvitationList({ invitations }: { invitations: DonorInvitation[] }) {
                     <div>
                       <h2 className="text-lg font-semibold text-ink">{item.hospitalName}</h2>
                       <p className="text-sm text-muted">{item.publicSiteName}</p>
+                      <p className="break-words text-sm text-muted">{item.publicAddress}</p>
                     </div>
                     <Badge tone={urgency.tone} className="self-start">
                       {`${urgency.label} · informativa`}
@@ -100,5 +101,5 @@ function InvitationList({ invitations }: { invitations: DonorInvitation[] }) {
 
 // El área del donante solo se abre con el perfil completo (DonorLayout), así que aquí no hace falta ofrecer completarlo.
 function NoInvitations() {
-  return <EmptyState title="Aún no tienes invitaciones" message="No hay invitaciones activas" detail="Cuando un hospital envíe una, aparecerá aquí." />;
+  return <EmptyState title="Aún no tienes invitaciones" message="Cuando un hospital te envíe una invitación, aparecerá aquí." />;
 }

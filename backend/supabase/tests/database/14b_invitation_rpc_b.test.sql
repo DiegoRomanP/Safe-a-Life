@@ -4,7 +4,7 @@ begin;
 truncate app.invitation_retry_grants, app.invitation_response_history, app.invitations, app.invitation_batches, app.email_outbox, app.needs, app.sites,
   app.idempotency_records, app.session_barriers, app.admitted_sessions, app.donor_profiles, app.hospital_memberships, app.hospitals, app.user_accounts cascade;
 
-select plan(56);
+select plan(67);
 
 -- Ayudas ---------------------------------------------------------------------------------------------------------
 create function pg_temp.u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -96,20 +96,25 @@ select pg_temp.login(pg_temp.u(11));
 insert into res values ('list', api.list_own_invitations(50));
 select is((select j ->> 'kind' from res where label = 'list'), 'ok', 'el donante lista sus invitaciones');
 select is(jsonb_array_length((select j -> 'items' from res where label = 'list')), 2, 'solo ve las suyas (I1 e I3)');
-select is((select count(*)::int from jsonb_object_keys((select j -> 'items' -> 0 from res where label = 'list'))), 10,
-  'cada ítem tiene exactamente los diez campos del contrato (sin hashes, donor_id ni código)');
+select is((select count(*)::int from jsonb_object_keys((select j -> 'items' -> 0 from res where label = 'list'))), 11,
+  'cada ítem tiene exactamente los once campos del contrato (sin hashes, donor_id, código ni coordenadas)');
+select ok(not ((select j -> 'items' -> 0 from res where label = 'list') ?| array['coordinates', 'latitude', 'longitude']),
+  'el listado de invitaciones no expone coordenadas');
 select ok(exists (select 1 from jsonb_array_elements((select j -> 'items' from res where label = 'list')) e
   where e ->> 'invitationId' = pg_temp.iid(3)::text and e ->> 'instructions' like 'Si decides asistir, acude a la sede indicada%'),
   'sin instrucciones de la sede, usa el texto neutral');
 select ok(exists (select 1 from jsonb_array_elements((select j -> 'items' from res where label = 'list')) e
-  where e ->> 'invitationId' = pg_temp.iid(1)::text and e ->> 'instructions' = 'Presentarse en recepción.' and e ->> 'hospitalName' = 'Hospital B Uno'),
-  'usa las instrucciones públicas de la sede y el nombre público del hospital');
+  where e ->> 'invitationId' = pg_temp.iid(1)::text and e ->> 'instructions' = 'Presentarse en recepción.' and e ->> 'hospitalName' = 'Hospital B Uno' and e ->> 'publicAddress' = 'Cercado de Lima'),
+  'usa las instrucciones públicas de la sede, la dirección pública y el nombre público del hospital');
 select is(api.list_own_invitations(0) ->> 'kind', 'invalid', 'límite fuera de rango: invalid');
 insert into res values ('page1', api.list_own_invitations(1));
 select ok((select j -> 'next' from res where label = 'page1') is not null, 'con límite 1 hay página siguiente');
 select is(api.list_own_invitations(1, (select (j -> 'next' ->> 'createdAt')::timestamptz from res where label = 'page1'),
   (select (j -> 'next' ->> 'id')::uuid from res where label = 'page1')) -> 'next', 'null'::jsonb, 'la segunda página es la última');
 select is(api.get_own_invitation(pg_temp.iid(1)) ->> 'kind', 'ok', 'lee su invitación');
+select ok((api.get_own_invitation(pg_temp.iid(1)) -> 'invitation' ->> 'publicAddress') = 'Cercado de Lima'
+  and not ((api.get_own_invitation(pg_temp.iid(1)) -> 'invitation') ?| array['coordinates', 'latitude', 'longitude']),
+  'get_own_invitation incluye publicAddress y excluye coordenadas');
 select is(api.get_own_invitation(pg_temp.iid(2)) ->> 'kind', 'not_found', 'la invitación de otro donante es 404');
 select is(api.get_own_invitation(gen_random_uuid()) ->> 'kind', 'not_found', 'una inexistente es 404');
 select pg_temp.login(pg_temp.u(1), 'aal2');
@@ -126,8 +131,10 @@ select pg_temp.login(pg_temp.u(11));
 select is(jsonb_array_length(api.list_own_response_history(10) -> 'items'), 0, 'otro donante no ve historial ajeno');
 
 -- Cambio de respuesta ---------------------------------------------------------------------------------------------
-select is(api.change_own_invitation_response('clave-cambio-0000001', pg_temp.hc(pg_temp.iid(1), 'confirmada'), pg_temp.iid(1), 'confirmada') ->> 'kind',
-  'conflict', 'la respuesta inicial es solo por token: sin_respuesta es conflict');
+select pg_temp.login(pg_temp.u(13));
+select is(api.change_own_invitation_response('clave-cambio-0000001', pg_temp.hc(pg_temp.iid(6), 'confirmada'), pg_temp.iid(6), 'confirmada') ->> 'kind',
+  'conflict', 'con la necesidad vencida la respuesta directa es conflict');
+select pg_temp.login(pg_temp.u(11));
 select is(api.change_own_invitation_response('clave-cambio-0000002', pg_temp.hc(pg_temp.iid(2), 'rechazada'), pg_temp.iid(2), 'rechazada') ->> 'kind',
   'not_found', 'cambiar la invitación de otro donante es 404');
 select is(api.change_own_invitation_response('clave-cambio-0000003', 'hash-malo', pg_temp.iid(1), 'confirmada') ->> 'kind', 'invalid', 'hash incorrecto: invalid');
@@ -232,6 +239,36 @@ insert into res values ('g1', api.authorize_invitation_retry(pg_temp.iid(1)));
 select pg_temp.login(pg_temp.u(4));
 select is(api.retry_invitation_delivery('clave-retry-00000011', pg_temp.hr(pg_temp.iid(1)), pg_temp.iid(1), (select j ->> 'grantSecret' from res where label = 'g1'), pg_temp.slot('r1')) ->> 'kind',
   'conflict', 'no se reintenta la entrega a un donante con eliminación en ejecución');
+reset role;
+
+insert into app.needs (need_id, hospital_id, site_id, created_by, component, required_blood_type, target_confirmations, radius_km, urgency, status, created_at, expires_at)
+values (pg_temp.nid(5), '10000000-0000-4000-8000-000000000b01', '22222222-2222-4222-8222-222222220b01', pg_temp.u(1), 'RBC', 'A_POS', 2, 10, 'Urgente', 'activa', now() - interval '1 hour', now() + interval '2 days');
+select pg_temp.mk(8, pg_temp.nid(5), pg_temp.u(13), 'sin_respuesta', 'enviada');
+
+set local role authenticated;
+select pg_temp.login(pg_temp.u(11));
+select is(api.change_own_invitation_response('clave-cambio-0000012', pg_temp.hc(pg_temp.iid(3), 'confirmada'), pg_temp.iid(3), 'confirmada') ->> 'kind',
+  'conflict', 'no se confirma directamente con eliminación en ejecución');
+select is(api.change_own_invitation_response('clave-cambio-0000013', pg_temp.hc(pg_temp.iid(8), 'confirmada'), pg_temp.iid(8), 'confirmada') ->> 'kind',
+  'not_found', 'otro donante recibe 404 en respuesta inicial directa');
+
+select pg_temp.login(pg_temp.u(13));
+select is(api.change_own_invitation_response('clave-cambio-0000011', pg_temp.hc(pg_temp.iid(8), 'confirmada'), pg_temp.iid(8), 'confirmada') ->> 'kind',
+  'ok', 'responde directamente desde sin_respuesta con sesión de donante');
+select is(pg_temp.q($$select (response = 'confirmada' and token_consumed_at is not null)::text from app.invitations where invitation_id = '50000000-0000-4000-8000-000000000008'$$),
+  'true', 'consume el token y registra confirmada');
+select is(pg_temp.q($$select (status = 'cancelado' and sealed_payload is null)::text from app.email_outbox where outbox_id = md5('mk8')::uuid$$),
+  'true', 'cancela su correo pendiente y destruye el payload');
+select is(pg_temp.q($$select count(*)::text from app.invitation_response_history where invitation_id = '50000000-0000-4000-8000-000000000008' and channel = 'sesion' and response = 'confirmada'$$),
+  '1', 'registra historial con canal sesion');
+select is(pg_temp.q($$select count(*)::text from app.audit_events where event = 'invitacion.respondida' and actor_kind = 'usuario' and resource_id = '50000000-0000-4000-8000-000000000008'$$),
+  '1', 'audita invitacion.respondida con actor usuario');
+
+select pg_temp.login(pg_temp.u(4));
+insert into res values ('fp8', to_jsonb(app.fingerprint(jsonb_build_array(jsonb_build_array('tokenHash', pg_temp.sha('mk8c'))))));
+select is(api.get_invitation_action_preview(pg_temp.sha('mk8c')) ->> 'kind', 'gone', 'el enlace del correo queda gone tras respuesta directa');
+select is(api.respond_invitation_by_token(pg_temp.sha('mk8c'), 'clave-token-00000081', (select j #>> '{}' from res where label = 'fp8')) ->> 'kind',
+  'gone', 'responder por token tras respuesta directa devuelve gone');
 reset role;
 
 select * from finish();
