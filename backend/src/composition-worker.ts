@@ -62,6 +62,7 @@ export function buildWorker(config: WorkerConfig, logger: Logger, overrides: Wor
 
   const processor = createOutboxProcessor({
     gateway, sender, keyring: config.secrets.outboxKeyring, appPublicUrl: config.appPublicUrl, inboxAllowlist,
+    onOutcome: (code) => logger.log('warn', { event: 'worker.envio', code }),
     ...(overrides.random ? { random: overrides.random } : {}),
   });
   const loop = createWorkerLoop({

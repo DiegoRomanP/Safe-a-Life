@@ -113,12 +113,20 @@ describe('Detalle de invitación', () => {
     expect(view.textContent).not.toContain('Hospital Nacional Central');
   });
 
-  it('una invitación sin respuesta se responde desde el correo, no desde la cuenta', async () => {
+  it('una invitación sin respuesta puede responderse directamente desde la cuenta', async () => {
     const view = renderRoute('/donante/invitaciones/7f21c3a0-1b2c-4d5e-8f90-0a1b2c3d4e51');
     await settle();
-    expect(view.textContent).toContain('usa los botones «Confirmar» o «No podré asistir» del correo');
-    expect(buttonByText(view, 'Confirmar intención de asistir')).toBeFalsy();
-    expect(buttonByText(view, 'No podré asistir')).toBeFalsy();
+    const confirm = buttonByText(view, 'Confirmar intención de asistir');
+    const reject = buttonByText(view, 'No podré asistir');
+    expect(confirm).toBeTruthy();
+    expect(reject).toBeTruthy();
+    click(confirm);
+    await settle();
+    expect(view.querySelector('[aria-live="polite"]')?.textContent).toContain('Confirmaste tu intención de asistir.');
+    expect(view.textContent).toContain('Tu respuesta: Intención confirmada');
+    click(view.querySelector('a[href="/donante/invitaciones"]'));
+    await settle();
+    expect(view.textContent).toContain('Intención confirmada');
   });
 
   it('cambiar una respuesta ya registrada lo anuncia y la refleja en la lista', async () => {

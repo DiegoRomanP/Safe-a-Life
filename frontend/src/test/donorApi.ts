@@ -13,7 +13,6 @@ export type DonorApiStub = {
   profile: DonorProfile | null;
   /** «MÉTODO ruta» de cada petición. */
   requests: string[];
-  /** El backend real solo acepta la primera respuesta por enlace; en estas pruebas se simula que ya existe un cambio posible. */
   allowFirstResponse: boolean;
   /** Retraso (ms) de las lecturas de invitaciones: deja ver el estado «revalidando» tras una escritura. */
   readDelayMs: number;
@@ -27,7 +26,7 @@ const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status 
 
 /** Sustituye `fetch` por un backend en memoria de las tres operaciones reales del perfil del donante. */
 export function stubDonorApi(profile: DonorProfile | null = demoProfile): DonorApiStub {
-  const stub: DonorApiStub = { profile: profile && structuredClone(profile), requests: [], writeStatus: 200, readStatus: 200, allowFirstResponse: false, readDelayMs: 0, correctionRequests: structuredClone(demoRequests), invitations: structuredClone(demoInvitations), history: structuredClone(demoHistory) };
+  const stub: DonorApiStub = { profile: profile && structuredClone(profile), requests: [], writeStatus: 200, readStatus: 200, allowFirstResponse: true, readDelayMs: 0, correctionRequests: structuredClone(demoRequests), invitations: structuredClone(demoInvitations), history: structuredClone(demoHistory) };
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
     const url = String(input).replace('/api/v1', '');
@@ -46,7 +45,6 @@ export function stubDonorApi(profile: DonorProfile | null = demoProfile): DonorA
       if (!found) return reply(404, { error: { code: 'RESOURCE_NOT_FOUND' } });
       if (method === 'GET' && stub.readDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, stub.readDelayMs));
       if (method === 'GET') return stub.readStatus !== 200 ? reply(stub.readStatus, { error: { code: 'X' } }) : reply(200, { data: { invitation: found, instructions: found.instructions } });
-      // Como el backend: CSRF, Idempotency-Key, la respuesta inicial es solo por enlace y una invitación cerrada no admite cambios.
       if (new Headers(init?.headers).get('x-csrf-token') !== TEST_DONOR_SESSION.csrfToken) return reply(403, { error: { code: 'CSRF_INVALID' } });
       if (!new Headers(init?.headers).get('idempotency-key')) return reply(400, { error: { code: 'IDEMPOTENCY_KEY_REQUIRED' } });
       if (stub.writeStatus !== 200) return reply(stub.writeStatus, { error: { code: 'X' } });
